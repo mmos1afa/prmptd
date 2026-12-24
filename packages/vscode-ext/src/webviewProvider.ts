@@ -11,8 +11,9 @@ import {
   collectWorkspaceContext,
   detectInstructionFiles
 } from "./context.js";
-import type { DaemonClient } from "./daemonClient.js";
+import { SECRET_API_KEY, type DaemonClient } from "./daemonClient.js";
 import type { PromptDiffProvider } from "./diffProvider.js";
+import { ensureEmbeddedDaemon } from "./embeddedDaemon.js";
 
 interface SidebarState {
   target: TargetSelection;
@@ -86,6 +87,10 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
     this.postState();
   }
 
+  public async refreshStatus(): Promise<void> {
+    await Promise.all([this.pushHealth(), this.pushAuthStatus()]);
+  }
+
   public async resolveWebviewView(webviewView: vscode.WebviewView): Promise<void> {
     this.view = webviewView;
     webviewView.webview.options = { enableScripts: true };
@@ -95,7 +100,28 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       switch (msg.type) {
         case "ready":
           this.postState();
-          await Promise.all([this.pushHealth(), this.pushInstructionFiles()]);
+          await ensureEmbeddedDaemon(this.client.getBaseUrl());
+          await Promise.all([this.pushHealth(), this.pushAuthStatus(), this.pushInstructionFiles()]);
+          break;
+        case "setApiKey":
+          await vscode.commands.executeCommand("prmptd.setApiKey");
+          break;
+        case "clearApiKey":
+          await vscode.commands.executeCommand("prmptd.clearApiKey");
+          break;
+        case "updateProvider":
+          if (
+            msg.provider === "auto" ||
+            msg.provider === "openai" ||
+            msg.provider === "gemini" ||
+            msg.provider === "anthropic" ||
+            msg.provider === "local"
+          ) {
+            await vscode.workspace
+              .getConfiguration("prmptd")
+              .update("provider", msg.provider, vscode.ConfigurationTarget.Global);
+            await this.pushAuthStatus();
+          }
           break;
         case "updateDraft":
           if (typeof msg.draft === "string") {
@@ -200,6 +226,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
 
     this.view?.webview.postMessage({ type: "busy", busy: true });
     try {
+      await ensureEmbeddedDaemon(this.client.getBaseUrl());
       const wsContext = this.state.includeWorkspaceContext
         ? await collectWorkspaceContext(false)
         : undefined;
@@ -228,6 +255,19 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
   private async pushHealth(): Promise<void> {
     const health = await this.client.checkHealth();
     this.view?.webview.postMessage({ type: "health", health });
+  }
+
+  private async pushAuthStatus(): Promise<void> {
+    // Only send a boolean to the webview — never expose the raw API key.
+    const existing = await this.context.secrets.get(SECRET_API_KEY);
+    const provider = vscode.workspace
+      .getConfiguration("prmptd")
+      .get<string>("provider", "auto");
+    this.view?.webview.postMessage({
+      type: "authStatus",
+      hasApiKey: Boolean(existing?.trim()),
+      provider
+    });
   }
 
   private postState(): void {
@@ -399,7 +439,10 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
   <body>
     <div class="top-bar">
       <strong>prmptd</strong>
-      <span id="health" class="pill">checking…</span>
+      <div class="row">
+        <button id="apiKeyBtn" class="secondary" type="button" style="height:22px;padding:0 8px;font-size:10.5px;">Set Key</button>
+        <span id="health" class="pill">checking…</span>
+      </div>
     </div>
 
     <p id="offlineBanner" class="error" hidden></p>
@@ -436,6 +479,17 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           Include workspace &amp; git context
         </label>
         <p id="instFiles" class="hint">Instruction files: none detected</p>
+        <div class="row" style="align-items:center;gap:6px;">
+          <label for="providerSelect" style="font-size:11px;white-space:nowrap;">Provider</label>
+          <select id="providerSelect" style="flex:1;font-size:11px;padding:3px 5px;border-radius:4px;border:1px solid var(--vscode-input-border, var(--vscode-panel-border));background:var(--vscode-input-background);color:var(--vscode-input-foreground);">
+            <option value="auto">Auto</option>
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Gemini</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="local">Local fallback</option>
+          </select>
+          <button id="clearKeyBtn" class="secondary" type="button" hidden>Clear Key</button>
+        </div>
         <div class="row">
           <button id="improveSelectionBtn" class="secondary" style="flex:1;" type="button">Selection / Clipboard</button>
           <button id="diagBtn" class="secondary" type="button">Diag</button>
@@ -469,6 +523,9 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
     <script nonce="${nonce}">
       const vscode = acquireVsCodeApi();
       const healthEl = document.getElementById("health");
+      const apiKeyBtn = document.getElementById("apiKeyBtn");
+      const providerSelect = document.getElementById("providerSelect");
+      const clearKeyBtn = document.getElementById("clearKeyBtn");
       const offlineBanner = document.getElementById("offlineBanner");
       const draftEl = document.getElementById("draft");
       const modePill = document.getElementById("modePill");
@@ -554,6 +611,9 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         vscode.postMessage({ type: "improveDraft", draft: draftEl.value });
       });
       captureBtn.addEventListener("click", () => vscode.postMessage({ type: "capture" }));
+      apiKeyBtn.addEventListener("click", () => vscode.postMessage({ type: "setApiKey" }));
+      clearKeyBtn.addEventListener("click", () => vscode.postMessage({ type: "clearApiKey" }));
+      providerSelect.addEventListener("change", () => vscode.postMessage({ type: "updateProvider", provider: providerSelect.value }));
       improveSelectionBtn.addEventListener("click", () => vscode.postMessage({ type: "improveSelectionOrClipboard" }));
       diagBtn.addEventListener("click", () => vscode.postMessage({ type: "exportDiagnostics" }));
       copyBtn.addEventListener("click", () => vscode.postMessage({ type: "copyResult" }));
@@ -590,6 +650,16 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           instFilesEl.textContent = files.length
             ? "Instruction files: " + files.join(", ")
             : "Instruction files: none detected";
+        } else if (msg.type === "authStatus") {
+          const hasKey = Boolean(msg.hasApiKey);
+          apiKeyBtn.textContent = hasKey ? "Key ✓" : "Set Key";
+          apiKeyBtn.title = hasKey
+            ? "API key stored in VS Code SecretStorage (click to replace)"
+            : "Store your LLM API key securely in VS Code SecretStorage";
+          clearKeyBtn.hidden = !hasKey;
+          if (typeof msg.provider === "string") {
+            providerSelect.value = msg.provider;
+          }
         } else if (msg.type === "health" && msg.health) {
           if (msg.health.status === "online" && msg.health.health) {
             healthEl.textContent = msg.health.health.airGapped ? "air-gapped" : (msg.health.health.defaultProvider || "local");
@@ -604,7 +674,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
             healthEl.textContent = "offline";
             healthEl.className = "pill err";
             offlineBanner.hidden = false;
-            offlineBanner.textContent = "Local daemon offline. Start it with: npm run dev:daemon";
+            offlineBanner.textContent = "Local daemon unreachable. Check prmptd.daemonUrl or restart VS Code.";
           }
         } else if (msg.type === "busy") {
           improveBtn.disabled = Boolean(msg.busy);

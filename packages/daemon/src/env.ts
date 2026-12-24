@@ -45,8 +45,15 @@ function parsePositiveInt(raw: string | undefined, fallback: number, min = 0): n
   return Number.isInteger(num) && num >= min ? num : fallback;
 }
 
+function getModuleDir(): string {
+  if (typeof import.meta?.url === "string" && import.meta.url.length > 0) {
+    return path.dirname(fileURLToPath(import.meta.url));
+  }
+  return process.cwd();
+}
+
 export function loadDotEnv(): void {
-  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const moduleDir = getModuleDir();
   const candidates = [
     path.resolve(process.cwd(), ".env"),
     path.resolve(moduleDir, "../../../.env")
@@ -79,7 +86,7 @@ interface WorkspacePolicyFile {
 }
 
 function loadWorkspacePolicyFile(): WorkspacePolicyFile {
-  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const moduleDir = getModuleDir();
   const candidates = [
     path.resolve(process.cwd(), ".prmptd.policy.json"),
     path.resolve(moduleDir, "../../../.prmptd.policy.json")

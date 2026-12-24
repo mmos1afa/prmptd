@@ -587,6 +587,8 @@ export function createDaemonServer(config: DaemonConfig = loadConfig()): http.Se
 
 const isMain =
   Boolean(process.argv[1]) &&
+  typeof import.meta?.url === "string" &&
+  import.meta.url.length > 0 &&
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isMain) {

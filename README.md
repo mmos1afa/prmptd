@@ -37,11 +37,17 @@ The daemon binds strictly to `http://127.0.0.1:4318`. An optional MCP stdio wrap
 4. Click **Load unpacked** and select the unzipped folder.
 5. Refresh any open ChatGPT, Claude, or Gemini tab to see the in-page composer pill, or open the **prmptd** side panel for full options and **Settings** (BYOK keys).
 
-### 3. VS Code Extension (`prmptd-vscode-ext-v0.2.0.zip`)
+### 3. VS Code Extension (`prmptd-0.2.0.vsix`)
 
-1. Unzip `prmptd-vscode-ext-v0.2.0.zip`.
-2. Open the extracted folder in VS Code and press `F5` to run it in an Extension Development Host (or package locally with `vsce` for personal use).
-3. Open the **prmptd** Activity Bar view, toggle **Options & Context** to opt in/out of workspace/git context hydration (auto-detects `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md`), or press `Ctrl+Alt+P` (`Cmd+Alt+P` on macOS).
+1. Download `prmptd-0.2.0.vsix` from **[GitHub Releases](https://github.com/mmos1afa/prmptd/releases)** and install it:
+
+```bash
+code --install-extension prmptd-0.2.0.vsix
+```
+
+2. Open the **prmptd** Activity Bar view — the local loopback daemon **auto-starts inside VS Code automatically** (no terminal commands required).
+3. Click **Set Key** in the sidebar top bar to save your LLM API key securely in **VS Code `SecretStorage`**, then start improving prompts right away (`Ctrl+Alt+P` / `Cmd+Alt+P` on macOS, or the **Improve** / sparkle button).
+4. Optional: open **Options & Context** to choose your preferred provider (`Auto` / `OpenAI` / `Gemini` / `Anthropic` / `Local fallback`), clear your saved key, or toggle workspace/git context hydration (auto-detects `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md`).
 
 ## Daemon Auth & Origin Hardening
 

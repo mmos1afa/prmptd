@@ -2,12 +2,16 @@ import * as vscode from "vscode";
 import { captureSelectionOrClipboard } from "./context.js";
 import { DaemonClient, SECRET_API_KEY, SECRET_AUTH_TOKEN } from "./daemonClient.js";
 import { DIFF_SCHEME, PromptDiffProvider } from "./diffProvider.js";
+import { ensureEmbeddedDaemon, stopEmbeddedDaemon } from "./embeddedDaemon.js";
 import { PrmptdSidebarProvider } from "./webviewProvider.js";
 
 export function activate(context: vscode.ExtensionContext): void {
   const client = new DaemonClient(context.secrets);
   const diffProvider = new PromptDiffProvider();
   const sidebarProvider = new PrmptdSidebarProvider(context, client, diffProvider);
+
+  // Auto-start embedded loopback daemon seamlessly on extension activation
+  void ensureEmbeddedDaemon(client.getBaseUrl()).then(() => sidebarProvider.refreshStatus());
 
   context.subscriptions.push(
     vscode.workspace.registerTextDocumentContentProvider(DIFF_SCHEME, diffProvider),
@@ -32,13 +36,15 @@ export function activate(context: vscode.ExtensionContext): void {
             title: `prmptd: Improving prompt…`
           },
           () =>
-            client.rewrite({
-              draft: captured.draft,
-              target,
-              framing,
-              humanize,
-              ...(includeCtx ? { context: captured.context } : {})
-            })
+            ensureEmbeddedDaemon(client.getBaseUrl()).then(() =>
+              client.rewrite({
+                draft: captured.draft,
+                target,
+                framing,
+                humanize,
+                ...(includeCtx ? { context: captured.context } : {})
+              })
+            )
         );
 
         await vscode.env.clipboard.writeText(result.rewrittenPrompt);
@@ -66,12 +72,14 @@ export function activate(context: vscode.ExtensionContext): void {
       });
       if (!key?.trim()) return;
       await context.secrets.store(SECRET_API_KEY, key.trim());
+      await sidebarProvider.refreshStatus();
       void vscode.window.showInformationMessage(
-        "prmptd: API key saved to VS Code SecretStorage (forwarded only to loopback daemon)."
+        "prmptd: API key saved to VS Code SecretStorage (used securely with local daemon)."
       );
     }),
     vscode.commands.registerCommand("prmptd.clearApiKey", async () => {
       await context.secrets.delete(SECRET_API_KEY);
+      await sidebarProvider.refreshStatus();
       void vscode.window.showInformationMessage("prmptd: API key removed from VS Code SecretStorage.");
     }),
     vscode.commands.registerCommand("prmptd.setAuthToken", async () => {
@@ -107,5 +115,5 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 export function deactivate(): void {
-  // No-op
+  stopEmbeddedDaemon();
 }
