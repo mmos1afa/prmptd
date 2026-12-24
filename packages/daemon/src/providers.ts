@@ -944,7 +944,7 @@ export function runLocalFallback(
       const keywords = (draft.toLowerCase().match(/[a-z0-9_.-]{3,}/g) ?? []).filter(
         (w) => !stopWords.has(w)
       );
-      const matched = ctx.workspaceFiles
+      const ranked = ctx.workspaceFiles
         .map((rel) => {
           const lower = rel.toLowerCase();
           const base = lower.split("/").pop() ?? lower;
@@ -956,8 +956,15 @@ export function runLocalFallback(
           return { rel, score };
         })
         .filter((item) => item.score > 0)
-        .sort((a, b) => b.score - a.score || a.rel.localeCompare(b.rel))
-        .slice(0, 8);
+        .sort((a, b) => b.score - a.score || a.rel.localeCompare(b.rel));
+      const topScore = ranked[0]?.score ?? 0;
+      const matched = (
+        topScore >= 4
+          ? ranked.filter((item) => item.score >= topScore)
+          : topScore >= 3
+            ? ranked.filter((item) => item.score >= 3)
+            : ranked
+      ).slice(0, 5);
       for (const item of matched) {
         if (!scopeFiles.includes(item.rel)) scopeFiles.push(item.rel);
       }

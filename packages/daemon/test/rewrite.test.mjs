@@ -417,6 +417,25 @@ test("workspaceFiles and relevantFiles are validated, injected into prompts, and
   assert.ok(fallback.rewrittenPrompt.includes("`src/auth/retry.ts`"));
   assert.ok(fallback.rewrittenPrompt.includes("`src/auth/client.ts`"));
   assert.ok(!fallback.rewrittenPrompt.includes("`src/ui/button.tsx`"));
+
+  // Strong filename match must drop weak directory-only neighbors
+  const focused = runLocalFallback({
+    draft: "fix the retry backoff bug in daemon resilience",
+    target: "codex",
+    context: {
+      workspaceName: "prmptd",
+      workspaceFiles: [
+        "packages/daemon/src/resilience.ts",
+        "packages/daemon/src/env.ts",
+        "packages/daemon/eval/fixtures.json",
+        "packages/vscode-ext/src/daemonClient.ts"
+      ]
+    }
+  });
+  assert.ok(focused.rewrittenPrompt.includes("`packages/daemon/src/resilience.ts`"));
+  assert.ok(!focused.rewrittenPrompt.includes("`packages/daemon/src/env.ts`"));
+  assert.ok(!focused.rewrittenPrompt.includes("`packages/daemon/eval/fixtures.json`"));
+  assert.ok(!focused.rewrittenPrompt.includes("`packages/vscode-ext/src/daemonClient.ts`"));
 });
 
 test("server enforces auth token, origin allowlist, rate limit, and workspace target policy", async () => {
