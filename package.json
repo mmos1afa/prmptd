@@ -2,7 +2,7 @@
   "name": "prmptd",
   "version": "0.2.0",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "description": "Local-first monorepo for rewriting and scoping AI prompts across web chats and VS Code agent workflows.",
   "workspaces": [
     "packages/*"
