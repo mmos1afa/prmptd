@@ -19,39 +19,49 @@ Local-first prompt rewriting and scoping tool for web chats and VS Code agent wo
 
 ## Download & Setup (from Releases)
 
-Grab the latest `.zip` files from **[GitHub Releases](https://github.com/mmos1afa/prmptd/releases)**. Requires Node.js `>= 20` for the local daemon.
+Grab the latest builds from **[prmptd v0.2.0](https://github.com/mmos1afa/prmptd/releases/tag/v0.2.0)**:
 
-### 1. Local Daemon (`prmptd-daemon-v0.2.0.zip`)
+| Download | For | Requirements |
+| --- | --- | --- |
+| [`prmptd-0.2.0.vsix`](https://github.com/mmos1afa/prmptd/releases/download/v0.2.0/prmptd-0.2.0.vsix) | **VS Code extension** (50/50 split sidebar + pinned Status Bar pill + embedded daemon) | VS Code `>= 1.90` (no Node.js or terminal needed) |
+| [`prmptd-chrome-ext-v0.2.0.zip`](https://github.com/mmos1afa/prmptd/releases/download/v0.2.0/prmptd-chrome-ext-v0.2.0.zip) | **Chrome / Brave extension** (in-page composer pill + side panel) | Running local daemon (VS Code's embedded daemon or standalone) |
+| [`prmptd-daemon-v0.2.0.zip`](https://github.com/mmos1afa/prmptd/releases/download/v0.2.0/prmptd-daemon-v0.2.0.zip) | **Standalone local daemon** + MCP wrapper (`mcp.mjs`) | Node.js `>= 20` (no `npm install` needed) |
+
+### 1. VS Code Extension (`prmptd-0.2.0.vsix`)
+
+1. Download [`prmptd-0.2.0.vsix`](https://github.com/mmos1afa/prmptd/releases/download/v0.2.0/prmptd-0.2.0.vsix).
+2. Install it in VS Code:
+   - **UI:** Open Extensions (`Ctrl+Shift+X` / `Cmd+Shift+X`) → click **`···`** → **Install from VSIX…** → pick `prmptd-0.2.0.vsix`.
+   - **CLI:**
+     ```bash
+     code --install-extension prmptd-0.2.0.vsix
+     ```
+3. Reload VS Code if prompted. The local loopback daemon **auto-starts automatically** on `127.0.0.1:4318`.
+4. Open the **prmptd** icon in the Activity Bar (50/50 **Draft** / **Output** split with native `Ctrl+Z` across **Pull** and **Clear**), or use the pinned bottom-right Status Bar controls:
+   - **`Auto`** → Quick Menu (`Ctrl+Alt+M` / `Cmd+Alt+M`) to switch `Auto / Chat / Adv`, toggle **Humanize**, or set your API key.
+   - **`Improve`** → Scopes selection or clipboard (`Ctrl+Alt+P` / `Cmd+Alt+P`), copies the result, and opens a side-by-side diff.
+5. *(Optional)* Click **Set key** in the top bar to save an OpenAI, Gemini, or Anthropic API key securely in **VS Code `SecretStorage`** (or leave it unset for the free local fallback). Open **Options** to pick a provider, clear your key, toggle workspace/git context hydration, or export redacted diagnostics.
+
+### 2. Chrome / Brave Extension (`prmptd-chrome-ext-v0.2.0.zip`)
+
+1. Unzip `prmptd-chrome-ext-v0.2.0.zip` into a permanent folder.
+2. Open `chrome://extensions` or `brave://extensions`, enable **Developer mode**, click **Load unpacked**, and select the unzipped folder.
+3. Make sure the local daemon is running on `127.0.0.1:4318` (either keep VS Code open with `prmptd` installed, or run the standalone daemon below).
+4. Refresh any open ChatGPT, Claude, or Gemini tab to use the in-page composer pill, or open the **prmptd** side panel for full options and **Settings** (BYOK keys).
+
+### 3. Standalone Local Daemon (`prmptd-daemon-v0.2.0.zip`)
+
+Only needed if you use the browser extension without VS Code open (or want the MCP wrapper):
 
 1. Unzip `prmptd-daemon-v0.2.0.zip` into a folder.
-2. *(Optional)* Copy `.env.example` to `.env` if you want to configure API keys, auth tokens, or origin allowlists.
-3. Run the daemon (no `npm install` needed):
+2. *(Optional)* Copy `.env.example` to `.env` to configure API keys, auth tokens, or origin allowlists.
+3. Start the daemon (no `npm install` needed):
 
 ```bash
 node server.mjs
 ```
 
 The daemon binds strictly to `http://127.0.0.1:4318`. An optional MCP stdio wrapper (`mcp.mjs`) is included in the same archive.
-
-### 2. Chrome / Brave Extension (`prmptd-chrome-ext-v0.2.0.zip`)
-
-1. Unzip `prmptd-chrome-ext-v0.2.0.zip` into a permanent folder.
-2. Open `chrome://extensions` or `brave://extensions`.
-3. Enable **Developer mode**.
-4. Click **Load unpacked** and select the unzipped folder.
-5. Refresh any open ChatGPT, Claude, or Gemini tab to see the in-page composer pill, or open the **prmptd** side panel for full options and **Settings** (BYOK keys).
-
-### 3. VS Code Extension (`prmptd-0.2.0.vsix`)
-
-1. Download `prmptd-0.2.0.vsix` from **[GitHub Releases](https://github.com/mmos1afa/prmptd/releases)** and install it:
-
-```bash
-code --install-extension prmptd-0.2.0.vsix
-```
-
-2. Open the **prmptd** Activity Bar view — the local loopback daemon **auto-starts inside VS Code automatically** (no terminal commands required).
-3. Click **Set Key** in the sidebar top bar to save your LLM API key securely in **VS Code `SecretStorage`**, then start improving prompts right away (`Ctrl+Alt+P` / `Cmd+Alt+P` on macOS, or the **Improve** / sparkle button).
-4. Optional: open **Options & Context** to choose your preferred provider (`Auto` / `OpenAI` / `Gemini` / `Anthropic` / `Local fallback`), clear your saved key, or toggle workspace/git context hydration (auto-detects `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md`).
 
 ## Daemon Auth & Origin Hardening
 
