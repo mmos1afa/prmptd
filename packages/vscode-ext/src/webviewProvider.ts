@@ -162,6 +162,12 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
             await this.context.workspaceState.update("prmptd.sidebarState", this.state);
           }
           break;
+        case "clearDraft":
+          this.state.draft = "";
+          this.state.lastResult = undefined;
+          await this.context.workspaceState.update("prmptd.sidebarState", this.state);
+          this.postState();
+          break;
         case "updateFraming":
           if (msg.framing === "auto" || msg.framing === "web" || msg.framing === "ai") {
             this.state.framing = msg.framing;
@@ -400,8 +406,9 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       body {
         display: flex;
         flex-direction: column;
-        min-width: 240px;
-        overflow-x: auto;
+        min-width: 260px;
+        min-height: 440px;
+        overflow: auto;
         background: var(--bg);
         color: var(--ink);
         font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
@@ -480,26 +487,52 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       }
       .key-dot[hidden] { display: none; }
 
-      /* Scrollable flush inspector stack */
+      /* Split-view stack: true 50% old prompt / 50% new prompt */
       .stack {
         flex: 1;
         min-height: 0;
         display: flex;
         flex-direction: column;
-        overflow-y: auto;
+        overflow: hidden;
       }
 
-      /* Draft input section */
+      /* Top half — Draft (old prompt) */
       .draft-section {
-        flex-shrink: 0;
+        flex: 1 1 50%;
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
         border-bottom: 1px solid var(--line);
       }
+      .pane-bar {
+        flex-shrink: 0;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 0 10px 0 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .pane-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        user-select: none;
+      }
+      .pane-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+      }
       .draft-input {
+        flex: 1;
+        min-height: 0;
         width: 100%;
-        min-height: 112px;
-        padding: 12px 14px;
+        padding: 10px 14px;
         border: 0;
-        resize: vertical;
+        resize: none;
+        overflow-y: auto;
         background: transparent;
         color: var(--ink);
         caret-color: var(--ink);
@@ -509,19 +542,18 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       }
       .draft-input::placeholder { color: var(--muted); opacity: 0.72; }
 
-      .toolbar {
+      /* Middle action bar bridging old → new */
+      .action-bar {
+        flex-shrink: 0;
         position: relative;
+        height: 40px;
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
-        padding: 6px 10px 8px 12px;
-      }
-      .toolbar-right {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
+        gap: 8px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
       }
 
       .mode-trigger {
@@ -690,10 +722,13 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         font-variant-numeric: tabular-nums;
       }
 
-      /* Inline notices */
+      /* Inline notices (scrollable cap so output half never collapses) */
       .notice {
+        flex-shrink: 0;
         margin: 0;
-        padding: 8px 14px;
+        padding: 7px 14px;
+        max-height: 84px;
+        overflow-y: auto;
         border-bottom: 1px solid var(--line);
         font-size: 11.5px;
       }
@@ -701,33 +736,23 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       .notice-ok { color: var(--ok); }
       .notice-err { color: var(--err); background: var(--err-bg); }
       .notice-warn { color: var(--warn); background: var(--warn-bg); }
-      .notice-warn ul { margin: 4px 0 0; padding-left: 16px; color: var(--ink); }
-      .notice-title { font-weight: 600; font-size: 11px; margin-bottom: 2px; }
+      .notice-warn ul { margin: 3px 0 0; padding-left: 16px; color: var(--ink); }
+      .notice-title { font-weight: 600; font-size: 11px; margin-bottom: 1px; }
 
-      /* Quiet empty state — no dashed box */
-      .empty-hint {
-        padding: 20px 14px;
-        margin: 0;
-        font-size: 11.5px;
-        color: var(--muted);
-      }
-      .empty-hint[hidden] { display: none; }
-
-      /* Output flush section */
+      /* Bottom half — Output (new prompt), always 50% height */
       .output-section {
-        flex: 1;
-        min-height: 220px;
+        flex: 1 1 50%;
+        min-height: 150px;
         display: flex;
         flex-direction: column;
       }
-      .output-section[hidden] { display: none; }
       .tab-bar {
         flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
         padding: 0 10px 0 14px;
-        height: 34px;
+        height: 32px;
         border-bottom: 1px solid var(--line);
       }
       .tabs {
@@ -754,29 +779,32 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         color: var(--ink);
         border-bottom-color: var(--ink);
       }
+      .btn-quiet:disabled, .btn-cta:disabled { opacity: 0.45; cursor: not-allowed; }
       .output-body {
         flex: 1;
-        min-height: 170px;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         background: var(--surface);
       }
       .output-text {
         flex: 1;
+        min-height: 0;
         width: 100%;
-        min-height: 170px;
-        padding: 12px 14px;
+        padding: 10px 14px;
         border: 0;
         resize: none;
+        overflow-y: auto;
         background: transparent;
         color: var(--ink);
         font-family: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: 11.5px;
         line-height: 1.6;
       }
+      .output-text::placeholder { color: var(--muted); opacity: 0.65; }
       .diff-view {
         flex: 1;
-        min-height: 170px;
+        min-height: 0;
         overflow: auto;
         padding: 8px 0;
         font-family: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -790,11 +818,12 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
 
       .output-footer {
         flex-shrink: 0;
+        height: 40px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 9px 14px 12px;
+        padding: 0 12px 0 14px;
         border-top: 1px solid var(--line);
       }
       .output-meta {
@@ -835,49 +864,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
     <main class="stack">
       <p id="offlineBanner" class="notice notice-err" hidden></p>
 
-      <section class="draft-section">
-        <textarea
-          id="draft"
-          class="draft-input"
-          rows="5"
-          maxlength="${MAX_DRAFT_CHARS}"
-          placeholder="Write or paste a prompt to scope…"
-        ></textarea>
-        <div class="toolbar">
-          <button id="modePill" class="mode-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">
-            <span id="modeDot" class="humanize-dot" hidden></span>
-            <span id="modeLabel">Auto</span>
-            <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
-
-          <div id="modePopover" class="popover" role="dialog" hidden>
-            <div class="seg-row" role="radiogroup" aria-label="Mode">
-              <button class="seg" type="button" role="radio" data-framing="auto" aria-checked="true">Auto</button>
-              <button class="seg" type="button" role="radio" data-framing="web" aria-checked="false">Chat</button>
-              <button class="seg" type="button" role="radio" data-framing="ai" aria-checked="false">Adv</button>
-            </div>
-            <label class="switch-row" for="humanize">
-              <span>Humanize</span>
-              <input id="humanize" class="sr-only" type="checkbox" />
-              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-            </label>
-            <div class="rule"></div>
-            <div class="seg-row" role="radiogroup" aria-label="Theme">
-              <button class="seg" type="button" role="radio" data-theme="system" aria-checked="true">Auto</button>
-              <button class="seg" type="button" role="radio" data-theme="light" aria-checked="false">Light</button>
-              <button class="seg" type="button" role="radio" data-theme="dark" aria-checked="false">Dark</button>
-            </div>
-          </div>
-
-          <div class="toolbar-right">
-            <button id="captureBtn" class="btn-quiet" type="button" title="Pull from selection or clipboard">Pull</button>
-            <button id="improveBtn" class="btn-cta" type="button">Improve</button>
-          </div>
-        </div>
-      </section>
-
       <section id="optionsDrawer" class="options" hidden>
         <label class="switch-row" for="includeContext">
           <span>Include workspace &amp; git context</span>
@@ -899,17 +885,60 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         <button id="diagBtn" class="btn-quiet" style="align-self:flex-start;padding-left:0;" type="button">Export redacted diagnostics</button>
       </section>
 
-      <p id="status" class="notice notice-ok" hidden></p>
-      <p id="error" class="notice notice-err" hidden></p>
-      <p id="emptyState" class="empty-hint">Press Ctrl+Alt+P anywhere to scope selection or clipboard.</p>
+      <section class="draft-section">
+        <div class="pane-bar">
+          <span class="pane-label">Draft</span>
+          <div class="pane-actions">
+            <button id="captureBtn" class="btn-quiet" type="button" title="Pull from selection or clipboard">Pull</button>
+            <button id="clearBtn" class="btn-quiet" type="button" title="Clear draft and output">Clear</button>
+          </div>
+        </div>
+        <textarea
+          id="draft"
+          class="draft-input"
+          maxlength="${MAX_DRAFT_CHARS}"
+          placeholder="Write or pull a prompt to scope…"
+        ></textarea>
+      </section>
 
-      <section id="result" class="output-section" hidden>
+      <div class="action-bar">
+        <button id="modePill" class="mode-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">
+          <span id="modeDot" class="humanize-dot" hidden></span>
+          <span id="modeLabel">Auto</span>
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <div id="modePopover" class="popover" role="dialog" hidden>
+          <div class="seg-row" role="radiogroup" aria-label="Mode">
+            <button class="seg" type="button" role="radio" data-framing="auto" aria-checked="true">Auto</button>
+            <button class="seg" type="button" role="radio" data-framing="web" aria-checked="false">Chat</button>
+            <button class="seg" type="button" role="radio" data-framing="ai" aria-checked="false">Adv</button>
+          </div>
+          <label class="switch-row" for="humanize">
+            <span>Humanize</span>
+            <input id="humanize" class="sr-only" type="checkbox" />
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          </label>
+          <div class="rule"></div>
+          <div class="seg-row" role="radiogroup" aria-label="Theme">
+            <button class="seg" type="button" role="radio" data-theme="system" aria-checked="true">Auto</button>
+            <button class="seg" type="button" role="radio" data-theme="light" aria-checked="false">Light</button>
+            <button class="seg" type="button" role="radio" data-theme="dark" aria-checked="false">Dark</button>
+          </div>
+        </div>
+
+        <button id="improveBtn" class="btn-cta" type="button">Improve</button>
+      </div>
+
+      <section id="result" class="output-section">
         <div class="tab-bar">
           <div class="tabs" role="tablist">
             <button id="viewPromptBtn" class="tab" type="button" role="tab" aria-selected="true">Prompt</button>
             <button id="viewDiffBtn" class="tab" type="button" role="tab" aria-selected="false">Diff</button>
           </div>
-          <button id="diffBtn" class="btn-quiet" type="button" title="Open native side-by-side diff">
+          <button id="diffBtn" class="btn-quiet" type="button" disabled title="Open native side-by-side diff">
             <span>Compare</span>
             <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M9.5 2.75H13.25V6.5M13.25 2.75L7.5 8.5M6.5 3.75H3.75A1 1 0 0 0 2.75 4.75V12.25A1 1 0 0 0 3.75 13.25H11.25A1 1 0 0 0 12.25 12.25V9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
@@ -917,6 +946,8 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           </button>
         </div>
 
+        <p id="status" class="notice notice-ok" hidden></p>
+        <p id="error" class="notice notice-err" hidden></p>
         <div id="warningsBox" class="notice notice-warn" hidden>
           <div class="notice-title">Warnings</div>
           <ul id="warnings"></ul>
@@ -927,13 +958,18 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         </div>
 
         <div class="output-body">
-          <textarea id="output" class="output-text" readonly></textarea>
+          <textarea
+            id="output"
+            class="output-text"
+            readonly
+            placeholder="Improved prompt appears here (Ctrl+Alt+P)"
+          ></textarea>
           <div id="diffOutput" class="diff-view" hidden></div>
         </div>
 
         <footer class="output-footer">
           <span id="meta" class="output-meta"></span>
-          <button id="copyBtn" class="btn-cta" type="button">Copy</button>
+          <button id="copyBtn" class="btn-cta" type="button" disabled>Copy</button>
         </footer>
       </section>
     </main>
@@ -959,11 +995,10 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       const instFilesEl = document.getElementById("instFiles");
       const improveBtn = document.getElementById("improveBtn");
       const captureBtn = document.getElementById("captureBtn");
+      const clearBtn = document.getElementById("clearBtn");
       const diagBtn = document.getElementById("diagBtn");
       const statusEl = document.getElementById("status");
       const errorEl = document.getElementById("error");
-      const emptyState = document.getElementById("emptyState");
-      const resultEl = document.getElementById("result");
       const viewPromptBtn = document.getElementById("viewPromptBtn");
       const viewDiffBtn = document.getElementById("viewDiffBtn");
       const diffBtn = document.getElementById("diffBtn");
@@ -1061,6 +1096,20 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         vscode.postMessage({ type: "improveDraft", draft: draftEl.value });
       });
       captureBtn.addEventListener("click", () => vscode.postMessage({ type: "capture" }));
+      clearBtn.addEventListener("click", () => {
+        showError("");
+        statusEl.hidden = true;
+        draftEl.value = "";
+        outputEl.value = "";
+        diffOutput.textContent = "";
+        metaEl.textContent = "";
+        warningsBox.hidden = true;
+        patchBox.hidden = true;
+        copyBtn.disabled = true;
+        diffBtn.disabled = true;
+        setView(false);
+        vscode.postMessage({ type: "clearDraft" });
+      });
       apiKeyBtn.addEventListener("click", () => vscode.postMessage({ type: "setApiKey" }));
       clearKeyBtn.addEventListener("click", () => vscode.postMessage({ type: "clearApiKey" }));
       providerSelect.addEventListener("change", () => vscode.postMessage({ type: "updateProvider", provider: providerSelect.value }));
@@ -1085,9 +1134,10 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           applyTheme(msg.state.theme || "system");
           updateFramingUi();
           const res = msg.state.lastResult;
-          emptyState.hidden = Boolean(res);
-          resultEl.hidden = !res;
-          if (res) {
+          const hasResult = Boolean(res && res.rewrittenPrompt);
+          copyBtn.disabled = !hasResult;
+          diffBtn.disabled = !hasResult;
+          if (hasResult) {
             outputEl.value = res.rewrittenPrompt || "";
             const route = res.meta?.autoRouted && res.meta?.intent ? "auto · " + res.meta.intent : (res.meta?.target || "local");
             metaEl.textContent = route + " · " + (res.meta?.provider || "local") + " · " + (res.meta?.latencyMs ?? 0) + "ms";
@@ -1109,6 +1159,13 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
             patchBox.hidden = !res.instructionPatchNote;
             patchText.textContent = res.instructionPatchNote || "";
             setView(showingDiff);
+          } else {
+            outputEl.value = "";
+            diffOutput.textContent = "";
+            metaEl.textContent = "";
+            warningsBox.hidden = true;
+            patchBox.hidden = true;
+            setView(false);
           }
         } else if (msg.type === "instructionFiles") {
           const files = Array.isArray(msg.files) ? msg.files : [];
