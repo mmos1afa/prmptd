@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>prmptd</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="1.25" y="1.75" width="13.5" height="12.5" rx="3" stroke="currentColor" stroke-width="1.4" />
+          <path
+            d="M4.75 6L7.25 8L4.75 10"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M8.75 10H11.25"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span class="wordmark">prmptd</span>
+      </div>
+
+      <div class="topbar-right">
+        <span id="daemonStatus" class="status-pill offline" title="Daemon connection status">
+          checking
+        </span>
+        <button
+          id="themeBtn"
+          class="btn-topbar btn-icon"
+          type="button"
+          title="Theme: Auto"
+          aria-label="Theme: Auto (click to switch)"
+        >
+          <svg id="themeIcon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4" />
+            <path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" />
+          </svg>
+        </button>
+        <button
+          id="optionsBtn"
+          class="btn-topbar"
+          type="button"
+          title="Context, presets, locked spans, and diagnostics"
+          aria-expanded="false"
+          aria-controls="optionsDrawer"
+        >
+          <span>Options</span>
+        </button>
+        <button
+          id="settingsBtn"
+          class="btn-topbar"
+          type="button"
+          title="Provider API key settings (stored on local daemon)"
+          aria-label="Settings"
+          aria-expanded="false"
+          aria-controls="settingsPanel"
+        >
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="2.1" stroke="currentColor" stroke-width="1.4" />
+            <path
+              d="M8 2.25v1.35M8 12.4v1.35M2.25 8h1.35M12.4 8h1.35M3.93 3.93l.96.96M11.11 11.11l.96.96M12.07 3.93l-.96.96M4.89 11.11l-.96.96"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <section id="settingsPanel" class="settings-panel" aria-label="Provider settings" hidden>
+      <div class="settings-head">
+        <button id="settingsBackBtn" class="btn-topbar" type="button">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M9.75 4.25L6 8L9.75 11.75"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>Back</span>
+        </button>
+        <h2 class="settings-title">Provider settings</h2>
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" for="settingsPreferredSelect">Default provider</label>
+        <div class="select-wrap">
+          <select id="settingsPreferredSelect">
+            <option value="auto">Auto (first configured)</option>
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Gemini</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="local">Local only (deterministic)</option>
+          </select>
+          <svg class="select-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M4.5 6.25L8 9.75L11.5 6.25"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+      </div>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-group">
+        <div class="settings-label-row">
+          <label class="settings-label" for="settingsProviderSelect">Configure provider key</label>
+          <span id="settingsKeyBadge" class="meta-badge">Not set</span>
+        </div>
+        <div class="select-wrap">
+          <select id="settingsProviderSelect">
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Gemini</option>
+            <option value="anthropic">Anthropic</option>
+          </select>
+          <svg class="select-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M4.5 6.25L8 9.75L11.5 6.25"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" for="settingsModelInput">Model (optional)</label>
+        <input
+          id="settingsModelInput"
+          class="settings-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Leave blank for daemon default"
+        />
+      </div>
+
+      <div class="settings-group">
+        <label class="settings-label" for="settingsApiKeyInput">API key (write-only)</label>
+        <input
+          id="settingsApiKeyInput"
+          class="settings-input"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Enter new key to save or replace"
+        />
+      </div>
+
+      <label
+        class="switch-label settings-switch"
+        for="settingsSessionOnly"
+        title="Keep key only in memory for this panel session without persisting to disk"
+      >
+        <input id="settingsSessionOnly" class="sr-only-input" type="checkbox" />
+        <span class="switch-track" aria-hidden="true">
+          <span class="switch-thumb"></span>
+        </span>
+        <span>Session-only (never saved to disk)</span>
+      </label>
+
+      <div class="settings-actions">
+        <button id="settingsSaveBtn" class="btn-cta" type="button">Save</button>
+        <button id="settingsTestBtn" class="btn-subtle" type="button">Test</button>
+        <button id="settingsClearKeyBtn" class="btn-subtle" type="button">Clear key</button>
+      </div>
+
+      <p id="settingsStatus" class="settings-status" role="status" aria-live="polite" hidden></p>
+
+      <p class="settings-note">
+        Keys are never stored in <code>chrome.storage</code>, never returned in GET responses, and
+        always stripped from <code>Diag</code> exports. Persisted keys live on your local daemon
+        host (<span id="settingsStorageHint">0600 local file</span>).
+      </p>
+    </section>
+
+    <main id="mainShell" class="shell">
+      <p id="policyBanner" class="policy-banner" hidden></p>
+      <p id="offlineBanner" class="offline-banner" role="status" hidden></p>
+
+      <section class="composer" aria-label="Prompt composer">
+        <textarea
+          id="draftInput"
+          class="composer-input"
+          rows="4"
+          maxlength="20000"
+          placeholder="Write or paste a rough prompt to scope…"
+        ></textarea>
+
+        <div class="composer-toolbar">
+          <div class="toolbar-left">
+            <div class="mode-pill-wrap">
+              <button
+                id="modePillBtn"
+                class="mode-pill-btn"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="modePopover"
+                title="Change framing mode or Humanize"
+              >
+                <span id="modePillDot" class="mode-pill-dot" hidden aria-hidden="true"></span>
+                <span id="modePillLabel">Auto</span>
+                <svg class="pill-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M4.5 6.25L8 9.75L11.5 6.25"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+
+              <div id="modePopover" class="mode-popover" role="dialog" aria-label="Routing mode" hidden>
+                <div id="framingSegmented" class="popover-modes" role="radiogroup" aria-label="Framing mode">
+                  <button class="seg-btn" type="button" role="radio" data-framing="auto" aria-checked="true">
+                    Auto
+                  </button>
+                  <button class="seg-btn" type="button" role="radio" data-framing="web" aria-checked="false">
+                    Chat
+                  </button>
+                  <button class="seg-btn" type="button" role="radio" data-framing="ai" aria-checked="false">
+                    Adv
+                  </button>
+                </div>
+                <div class="popover-divider"></div>
+                <label
+                  class="switch-label"
+                  for="humanizeToggle"
+                  title="De-robotize phrasing while preserving target constraints"
+                >
+                  <input id="humanizeToggle" class="sr-only-input" type="checkbox" />
+                  <span class="switch-track" aria-hidden="true">
+                    <span class="switch-thumb"></span>
+                  </span>
+                  <span>Humanize</span>
+                </label>
+              </div>
+            </div>
+            <span id="routeReceipt" class="route-receipt">auto</span>
+          </div>
+
+          <div class="toolbar-right">
+            <button id="clearBtn" class="btn-subtle" type="button">Clear</button>
+            <button id="rewriteBtn" class="btn-cta" type="button">
+              <span id="rewriteBtnLabel">Improve</span>
+              <kbd class="kbd" aria-hidden="true">Ctrl↵</kbd>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="optionsDrawer" class="options-drawer" aria-label="Optional context and tools" hidden>
+        <textarea
+          id="notesInput"
+          class="context-notes"
+          rows="2"
+          maxlength="2000"
+          placeholder="Optional context: audience, file paths, constraints…"
+        ></textarea>
+        <div id="presetsRow" class="preset-row">
+          <div class="select-wrap">
+            <select id="presetSelect" aria-label="Preset">
+              <option value="">Saved presets</option>
+            </select>
+            <svg class="select-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4.5 6.25L8 9.75L11.5 6.25"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <button id="savePresetBtn" class="btn-subtle" type="button">Save</button>
+        </div>
+        <div class="options-footer">
+          <button id="diagBtn" class="btn-subtle" type="button" title="Copy redacted diagnostics JSON">
+            Export redacted diagnostics
+          </button>
+        </div>
+      </section>
+
+      <p id="statusMessage" class="status-toast" role="status" aria-live="polite" hidden></p>
+      <p id="errorMessage" class="error-banner" role="alert" hidden></p>
+
+      <section id="emptyState" class="empty-stage" aria-label="Output preview">
+        <svg class="empty-glyph" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="3.5" stroke="currentColor" stroke-width="1.3" />
+          <path d="M8 9.5H16M8 13.5H12.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+        </svg>
+        <p class="empty-title">Ready to scope</p>
+        <p class="empty-sub">Draft stays local and never auto-submits. Press Improve to inspect output and diff.</p>
+      </section>
+
+      <section id="resultSection" class="output-stage" hidden>
+        <div class="output-header">
+          <div class="view-switch" role="tablist" aria-label="Output view">
+            <button
+              id="viewPromptBtn"
+              class="view-tab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+            >
+              Prompt
+            </button>
+            <button
+              id="viewDiffBtn"
+              class="view-tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+            >
+              Diff
+            </button>
+          </div>
+          <span id="metaBadge" class="meta-badge"></span>
+        </div>
+
+        <div class="output-surface">
+          <textarea id="rewrittenOutput" class="output-text" readonly></textarea>
+          <div id="diffOutput" class="diff-view" hidden></div>
+        </div>
+
+        <div id="warningsBox" class="callout callout-warn" hidden>
+          <h3>Contradiction warnings</h3>
+          <ul id="warningsList"></ul>
+        </div>
+
+        <div id="patchNoteBox" class="callout callout-note" hidden>
+          <h3>Instruction file note</h3>
+          <p id="patchNoteText"></p>
+        </div>
+
+        <div class="inspector">
+          <details id="questionsBox" class="drawer" hidden>
+            <summary>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M6.25 4.25L10 8L6.25 11.75"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Questions</span>
+              <span id="questionsCount" class="count-pill">0</span>
+            </summary>
+            <div class="drawer-body">
+              <ul id="questionsList"></ul>
+            </div>
+          </details>
+
+          <details id="editsBox" class="drawer" hidden>
+            <summary>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M6.25 4.25L10 8L6.25 11.75"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Suggested edits</span>
+              <span id="editsCount" class="count-pill">0</span>
+            </summary>
+            <div class="drawer-body">
+              <div id="editsList" class="edits-list"></div>
+            </div>
+          </details>
+        </div>
+
+        <button id="copyBtn" class="btn-copy" type="button">
+          <svg id="copyIcon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="5.5" y="5.5" width="8" height="8" rx="1.6" stroke="currentColor" stroke-width="1.4" />
+            <path
+              d="M10.5 5.5V3.9A1.4 1.4 0 0 0 9.1 2.5H3.9A1.4 1.4 0 0 0 2.5 3.9v5.2a1.4 1.4 0 0 0 1.4 1.4h1.6"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span id="copyBtnLabel">Copy prompt</span>
+        </button>
+      </section>
+    </main>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

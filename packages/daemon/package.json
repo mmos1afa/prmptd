@@ -1,0 +1,21 @@
+{
+  "name": "@prmptd/daemon",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "prmptd-daemon": "./dist/server.js",
+    "prmptd-mcp": "./dist/mcp.js"
+  },
+  "dependencies": {
+    "@prmptd/shared": "*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "mcp": "node dist/mcp.js",
+    "test": "node --test test/rewrite.test.mjs",
+    "eval": "node eval/run-eval.mjs"
+  }
+}

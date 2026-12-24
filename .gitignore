@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.vsix
+*.log
+*.tsbuildinfo
+secrets.json
+.prmptd.pid
+.DS_Store
+Thumbs.db

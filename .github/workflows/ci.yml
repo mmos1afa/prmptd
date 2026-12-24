@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build all packages
+        run: npm run build
+
+      - name: Typecheck all packages
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Golden prompt evals
+        run: npm run eval
+
+      - name: Release manifest, size & secret audit
+        run: npm run audit:release
+
+      - name: Generate CycloneDX SBOM
+        run: npm run sbom
+
+      - name: Smoke test daemon
+        env:
+          PRMPTD_PORT: "4319"
+        run: npm run smoke
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-node-${{ matrix.node-version }}
+          path: dist/sbom.cdx.json

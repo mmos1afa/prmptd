@@ -1,0 +1,138 @@
+[
+  {
+    "id": "tutor-cramming-db",
+    "request": {
+      "target": "web",
+      "humanize": false,
+      "draft": "pls help asap my database quiz is tmrw and i literally havent studied anything, worth like 30% of my grade, i must get full marks so get me ready! act as a university professor and teach me from my slides and tutorials topic by topic and wait for next."
+    },
+    "expect": {
+      "mustInclude": ["university professor", "topic by topic", "next", "high-yield concepts"],
+      "mustExclude": ["and,", ", ,", "Help my ", "havent studied", "worth like 30%", "full marks", "asap", "tmrw"],
+      "minQuestions": 1
+    }
+  },
+  {
+    "id": "tutor-humanized",
+    "request": {
+      "target": "gemini",
+      "humanize": true,
+      "draft": "It is important to note that in order to delve into networking, act as a university professor and utilize my slides topic by topic, wait for next."
+    },
+    "expect": {
+      "mustInclude": ["\"next\"", "topic"],
+      "mustExclude": ["delve into", "utilize", "it is important to note that", "in order to"],
+      "humanized": true
+    }
+  },
+  {
+    "id": "codex-sql-paths-humanized",
+    "request": {
+      "target": "codex",
+      "humanize": true,
+      "draft": "Optimize the SELECT * FROM users query in src/db/users.ts and never bypass parameterized SQL in this repo.",
+      "context": {
+        "activeFile": "src/db/users.ts",
+        "gitBranch": "perf/users-query",
+        "modifiedFiles": ["src/db/users.ts", "test/users.test.ts"],
+        "packageScripts": {
+          "typecheck": "tsc --noEmit",
+          "test": "node --test"
+        }
+      }
+    },
+    "expect": {
+      "mustInclude": ["`src/db/users.ts`", "`test/users.test.ts`", "`npm run typecheck (tsc --noEmit)`", "`AGENTS.md`"],
+      "mustExclude": ["\n-\n"],
+      "requirePatchNote": true,
+      "humanized": true
+    }
+  },
+  {
+    "id": "contradiction-slides",
+    "request": {
+      "target": "web",
+      "draft": "Teach me from my attached slides topic by topic, though I have no slides attached yet.",
+      "context": {
+        "notes": "this is important"
+      }
+    },
+    "expect": {
+      "mustExclude": ["Extra context:"],
+      "minWarnings": 1,
+      "warningCode": "SLIDES_CONFLICT"
+    }
+  },
+  {
+    "id": "locked-spans-copilot",
+    "request": {
+      "target": "copilot",
+      "draft": "Tighten validation in src/validate.ts",
+      "lockedSpans": ["Do not modify exported signature validateInput(raw: unknown)"],
+      "context": {
+        "activeFile": "src/validate.ts"
+      }
+    },
+    "expect": {
+      "mustInclude": ["Do not modify exported signature validateInput(raw: unknown)", "`src/validate.ts`"]
+    }
+  },
+  {
+    "id": "claude-durable-convention",
+    "request": {
+      "target": "claude",
+      "draft": "Refactor src/auth/session.ts and always return typed Result objects in this repo.",
+      "context": {
+        "activeFile": "src/auth/session.ts",
+        "packageScripts": {
+          "typecheck": "tsc --noEmit",
+          "test": "node --test"
+        }
+      }
+    },
+    "expect": {
+      "mustInclude": ["## Task (Claude)", "`CLAUDE.md`", "`src/auth/session.ts`"],
+      "requirePatchNote": true
+    }
+  },
+  {
+    "id": "auto-qa-lookup",
+    "request": {
+      "target": "auto",
+      "draft": "What is the difference between B-tree and hash indexes?"
+    },
+    "expect": {
+      "intent": "qa",
+      "framing": "web",
+      "autoRouted": true
+    }
+  },
+  {
+    "id": "auto-coding-debug",
+    "request": {
+      "target": "auto",
+      "draft": "Fix the timeout bug in src/http/client.ts and add a unit test.",
+      "context": {
+        "activeFile": "src/http/client.ts"
+      }
+    },
+    "expect": {
+      "intent": "coding",
+      "framing": "ai",
+      "autoRouted": true
+    }
+  },
+  {
+    "id": "auto-tutor-pacing",
+    "request": {
+      "target": "auto",
+      "draft": "Teach me normalization topic by topic and wait for next before moving on."
+    },
+    "expect": {
+      "intent": "tutor",
+      "framing": "web",
+      "autoRouted": true,
+      "mustInclude": ["\"next\""]
+    }
+  }
+]

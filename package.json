@@ -1,0 +1,34 @@
+{
+  "name": "prmptd",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Local-first monorepo for rewriting and scoping AI prompts across web chats and VS Code agent workflows.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "build": "npm --workspace=@prmptd/shared run build && npm --workspace=@prmptd/daemon run build && npm --workspace=@prmptd/chrome-ext run build && npm --workspace=@prmptd/vscode-ext run build",
+    "typecheck": "npm --workspace=@prmptd/shared run typecheck && npm --workspace=@prmptd/daemon run typecheck && npm --workspace=@prmptd/chrome-ext run typecheck && npm --workspace=@prmptd/vscode-ext run typecheck",
+    "dev:daemon": "npm --workspace=@prmptd/daemon run start",
+    "dev:mcp": "npm --workspace=@prmptd/daemon run mcp",
+    "test": "npm --workspace=@prmptd/daemon run test",
+    "eval": "npm --workspace=@prmptd/daemon run eval",
+    "audit:release": "node scripts/audit.mjs",
+    "verify:release": "npm run build && npm run typecheck && npm test && npm run eval && npm run audit:release",
+    "sbom": "node scripts/sbom.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "ci": "npm run build && npm run typecheck && npm test && npm run eval && npm run audit:release && npm run sbom && npm run smoke"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.287",
+    "@types/node": "^22.10.2",
+    "@types/vscode": "^1.90.0",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

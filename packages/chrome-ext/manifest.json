@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "prmptd",
+  "version": "0.2.0",
+  "description": "Local-first prompt scoping via 127.0.0.1:4318 with an in-page composer pill for ChatGPT, Claude, and Gemini plus a full side panel.",
+  "permissions": ["sidePanel", "storage"],
+  "host_permissions": ["http://127.0.0.1:4318/*"],
+  "storage": {
+    "managed_schema": "policy_schema.json"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Open prmptd"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

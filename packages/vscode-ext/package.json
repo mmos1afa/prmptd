@@ -1,0 +1,124 @@
+{
+  "name": "@prmptd/vscode-ext",
+  "displayName": "prmptd",
+  "description": "Local-first prompt rewriting and scoping sidebar + shortcut bridge for Copilot, Codex, Antigravity, Gemini, and web chats.",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:prmptd.sidebar",
+    "onCommand:prmptd.rewriteSelectionOrClipboard",
+    "onCommand:prmptd.setApiKey",
+    "onCommand:prmptd.clearApiKey"
+  ],
+  "main": "./dist/extension.js",
+  "dependencies": {
+    "@prmptd/shared": "*"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "prmptd",
+          "title": "prmptd",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "prmptd": [
+        {
+          "type": "webview",
+          "id": "prmptd.sidebar",
+          "name": "Prompt Scoper"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "prmptd.rewriteSelectionOrClipboard",
+        "title": "Improve Prompt (Selection or Clipboard)",
+        "shortTitle": "Improve Prompt",
+        "category": "prmptd",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "prmptd.setApiKey",
+        "title": "Set API Key (SecretStorage)",
+        "category": "prmptd"
+      },
+      {
+        "command": "prmptd.clearApiKey",
+        "title": "Clear API Key (SecretStorage)",
+        "category": "prmptd"
+      },
+      {
+        "command": "prmptd.setAuthToken",
+        "title": "Set Local Daemon Auth Token (SecretStorage)",
+        "category": "prmptd"
+      },
+      {
+        "command": "prmptd.clearAuthToken",
+        "title": "Clear Local Daemon Auth Token (SecretStorage)",
+        "category": "prmptd"
+      },
+      {
+        "command": "prmptd.exportDiagnostics",
+        "title": "Export Redacted Diagnostics JSON",
+        "category": "prmptd"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "prmptd.rewriteSelectionOrClipboard",
+          "when": "view == prmptd.sidebar",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "prmptd.rewriteSelectionOrClipboard",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p"
+      }
+    ],
+    "configuration": {
+      "title": "prmptd",
+      "properties": {
+        "prmptd.daemonUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:4318",
+          "description": "Local prmptd daemon URL (secret headers are sent only to loopback hosts)."
+        },
+        "prmptd.defaultTarget": {
+          "type": "string",
+          "enum": ["auto", "web", "gemini", "copilot", "codex", "antigravity", "claude"],
+          "default": "codex",
+          "description": "Default target profile used by prmptd."
+        },
+        "prmptd.provider": {
+          "type": "string",
+          "enum": ["auto", "openai", "gemini", "anthropic", "local"],
+          "default": "auto",
+          "description": "Preferred provider sent to the local daemon."
+        },
+        "prmptd.humanizeDefault": {
+          "type": "boolean",
+          "default": false,
+          "description": "Default state of the Humanize toggle in the sidebar."
+        }
+      }
+    }
+  }
+}
