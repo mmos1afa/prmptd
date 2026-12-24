@@ -394,6 +394,31 @@ test("detectInputQuality and rewritePrompt guard garbled input without boilerpla
   assert.ok(!detectContradictions("Fix bug").some((c) => c.code === "UNCLEAR_INPUT"));
 });
 
+test("workspaceFiles and relevantFiles are validated, injected into prompts, and auto-scoped in fallback", () => {
+  const valid = validateRewriteRequest({
+    draft: "Fix the retry bug in auth client",
+    target: "codex",
+    context: {
+      workspaceName: "demo-repo",
+      workspaceFiles: ["src/auth/retry.ts", "src/auth/client.ts", "src/ui/button.tsx"],
+      relevantFiles: [{ path: "src/auth/retry.ts", snippet: "export function retry() {}" }]
+    }
+  });
+  assert.equal(valid.ok, true);
+  if (!valid.ok) return;
+
+  const prompts = buildRewritePrompts(valid.value);
+  assert.ok(prompts.user.includes("Workspace files (3):"));
+  assert.ok(prompts.user.includes("src/auth/retry.ts"));
+  assert.ok(prompts.user.includes("Relevant file excerpts:"));
+  assert.ok(prompts.user.includes("export function retry() {}"));
+
+  const fallback = runLocalFallback(valid.value);
+  assert.ok(fallback.rewrittenPrompt.includes("`src/auth/retry.ts`"));
+  assert.ok(fallback.rewrittenPrompt.includes("`src/auth/client.ts`"));
+  assert.ok(!fallback.rewrittenPrompt.includes("`src/ui/button.tsx`"));
+});
+
 test("server enforces auth token, origin allowlist, rate limit, and workspace target policy", async () => {
   const base = loadConfig();
   const server = createDaemonServer({

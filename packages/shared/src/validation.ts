@@ -86,6 +86,28 @@ function sanitizeContext(raw: unknown): WorkspaceContext | undefined {
     if (inst.length > 0) ctx.instructionFiles = inst;
   }
 
+  if (Array.isArray(obj.workspaceFiles)) {
+    const tree = obj.workspaceFiles
+      .map((item) => asTrimmedString(item, 240))
+      .filter((item): item is string => Boolean(item))
+      .slice(0, 300);
+    if (tree.length > 0) ctx.workspaceFiles = tree;
+  }
+
+  if (Array.isArray(obj.relevantFiles)) {
+    const snippets: Array<{ path: string; snippet: string }> = [];
+    for (const item of obj.relevantFiles.slice(0, 8)) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const entry = item as Record<string, unknown>;
+      const filePath = asTrimmedString(entry.path, 240);
+      const snippet = asTrimmedString(entry.snippet, 1800);
+      if (filePath && snippet) {
+        snippets.push({ path: filePath, snippet });
+      }
+    }
+    if (snippets.length > 0) ctx.relevantFiles = snippets;
+  }
+
   if (obj.packageScripts && typeof obj.packageScripts === "object" && !Array.isArray(obj.packageScripts)) {
     const scripts: Record<string, string> = {};
     for (const [k, v] of Object.entries(obj.packageScripts as Record<string, unknown>).slice(0, 30)) {

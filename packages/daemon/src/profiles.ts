@@ -187,6 +187,16 @@ function formatContext(context?: WorkspaceContext): string {
       lines.push(`  - ${name}: ${cmd}`);
     }
   }
+  if (context.workspaceFiles?.length) {
+    lines.push(`Workspace files (${context.workspaceFiles.length}):`);
+    lines.push(context.workspaceFiles.slice(0, 250).join("\n"));
+  }
+  if (context.relevantFiles?.length) {
+    lines.push("Relevant file excerpts:");
+    for (const file of context.relevantFiles.slice(0, 8)) {
+      lines.push(`### ${file.path}\n\`\`\`\n${file.snippet}\n\`\`\``);
+    }
+  }
   if (context.notes) lines.push(`User notes: ${context.notes}`);
   if (context.selection) {
     lines.push(`Selected snippet:\n\`\`\`\n${context.selection}\n\`\`\``);

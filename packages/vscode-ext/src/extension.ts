@@ -139,7 +139,6 @@ export function activate(context: vscode.ExtensionContext): void {
       const target = sidebarProvider.getCurrentTarget();
       const framing = sidebarProvider.getCurrentFraming();
       const humanize = sidebarProvider.getCurrentHumanize();
-      const includeCtx = sidebarProvider.getIncludeWorkspaceContext();
       updateStatusBar(true);
       try {
         const result = await vscode.window.withProgress(
@@ -154,7 +153,7 @@ export function activate(context: vscode.ExtensionContext): void {
                 target,
                 framing,
                 humanize,
-                ...(includeCtx ? { context: captured.context } : {})
+                context: captured.context
               })
             )
         );

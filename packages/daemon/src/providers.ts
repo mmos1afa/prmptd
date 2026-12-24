@@ -931,12 +931,40 @@ export function runLocalFallback(
       });
     }
   } else {
-    // codex / antigravity
+    // codex / antigravity / claude
     const scopeFiles: string[] = [];
     if (ctx?.activeFile) scopeFiles.push(ctx.activeFile);
     if (ctx?.modifiedFiles?.length) {
       for (const file of ctx.modifiedFiles) {
         if (!scopeFiles.includes(file)) scopeFiles.push(file);
+      }
+    }
+    if (ctx?.workspaceFiles?.length) {
+      const stopWords = new Set(["the", "and", "for", "with", "that", "this", "from", "fix", "add", "update", "bug", "error", "code", "file"]);
+      const keywords = (draft.toLowerCase().match(/[a-z0-9_.-]{3,}/g) ?? []).filter(
+        (w) => !stopWords.has(w)
+      );
+      const matched = ctx.workspaceFiles
+        .map((rel) => {
+          const lower = rel.toLowerCase();
+          const base = lower.split("/").pop() ?? lower;
+          let score = 0;
+          for (const kw of keywords) {
+            if (base.includes(kw)) score += 3;
+            else if (lower.includes(kw)) score += 1;
+          }
+          return { rel, score };
+        })
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score || a.rel.localeCompare(b.rel))
+        .slice(0, 8);
+      for (const item of matched) {
+        if (!scopeFiles.includes(item.rel)) scopeFiles.push(item.rel);
+      }
+    }
+    if (scopeFiles.length === 0 && ctx?.relevantFiles?.length) {
+      for (const rf of ctx.relevantFiles.slice(0, 6)) {
+        if (!scopeFiles.includes(rf.path)) scopeFiles.push(rf.path);
       }
     }
 

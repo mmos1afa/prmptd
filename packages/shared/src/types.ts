@@ -83,6 +83,11 @@ export interface StructuredError {
   retryable?: boolean;
 }
 
+export interface WorkspaceFileSnippet {
+  path: string;
+  snippet: string;
+}
+
 export interface WorkspaceContext {
   workspaceName?: string;
   activeFile?: string;
@@ -92,6 +97,8 @@ export interface WorkspaceContext {
   modifiedFiles?: string[];
   packageScripts?: Record<string, string>;
   instructionFiles?: string[];
+  workspaceFiles?: string[];
+  relevantFiles?: WorkspaceFileSnippet[];
   notes?: string;
 }
 

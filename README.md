@@ -40,7 +40,7 @@ Grab the latest builds from **[prmptd v0.2.0](https://github.com/mmos1afa/prmptd
 4. Open the **prmptd** icon in the Activity Bar (50/50 **Draft** / **Output** split with native `Ctrl+Z` across **Pull** and **Clear**), or use the pinned bottom-right Status Bar controls:
    - **`Auto`** → Quick Menu (`Ctrl+Alt+M` / `Cmd+Alt+M`) to switch `Auto / Chat / Adv`, toggle **Humanize**, or set your API key.
    - **`Improve`** → Scopes selection or clipboard (`Ctrl+Alt+P` / `Cmd+Alt+P`), copies the result, and opens a side-by-side diff.
-5. *(Optional)* Click **Set key** in the top bar to save an OpenAI, Gemini, or Anthropic API key securely in **VS Code `SecretStorage`** (or leave it unset for the free local fallback). Open **Options** to pick a provider, clear your key, toggle workspace/git context hydration, or export redacted diagnostics.
+5. *(Optional)* Click **Set key** in the top bar to save an OpenAI, Gemini, or Anthropic API key securely in **VS Code `SecretStorage`** (or leave it unset for the free local fallback). Open **Options** to pick a provider, clear your key, see the indexed open folder summary (always on — secrets, binaries, and build folders are excluded), or export redacted diagnostics.
 
 ### 2. Chrome / Brave Extension (`prmptd-chrome-ext-v0.2.0.zip`)
 

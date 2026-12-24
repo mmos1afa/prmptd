@@ -10,7 +10,8 @@ import {
 import {
   captureSelectionOrClipboard,
   collectWorkspaceContext,
-  detectInstructionFiles
+  detectInstructionFiles,
+  scanWorkspaceFiles
 } from "./context.js";
 import { SECRET_API_KEY, type DaemonClient } from "./daemonClient.js";
 import type { PromptDiffProvider } from "./diffProvider.js";
@@ -24,7 +25,6 @@ interface SidebarState {
   theme: ThemeMode;
   draft: string;
   humanize: boolean;
-  includeWorkspaceContext: boolean;
   lastResult?: RewriteResponse;
 }
 
@@ -64,10 +64,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           : "system",
       draft: typeof saved?.draft === "string" ? saved.draft : "",
       humanize: typeof saved?.humanize === "boolean" ? saved.humanize : defaultHumanize,
-      includeWorkspaceContext:
-        typeof saved?.includeWorkspaceContext === "boolean"
-          ? saved.includeWorkspaceContext
-          : true,
       lastResult: saved?.lastResult
     };
   }
@@ -82,10 +78,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
 
   public getCurrentHumanize(): boolean {
     return this.state.humanize;
-  }
-
-  public getIncludeWorkspaceContext(): boolean {
-    return this.state.includeWorkspaceContext;
   }
 
   public async setFraming(framing: FramingMode): Promise<void> {
@@ -187,12 +179,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
             this.onModeChange?.();
           }
           break;
-        case "updateIncludeContext":
-          if (typeof msg.includeWorkspaceContext === "boolean") {
-            this.state.includeWorkspaceContext = msg.includeWorkspaceContext;
-            await this.context.workspaceState.update("prmptd.sidebarState", this.state);
-          }
-          break;
         case "improveDraft":
           await this.handleImproveDraft(
             typeof msg.draft === "string" ? msg.draft : this.state.draft
@@ -219,8 +205,15 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
 
   private async pushInstructionFiles(): Promise<void> {
     const folder = vscode.workspace.workspaceFolders?.[0];
-    const files = folder ? await detectInstructionFiles(folder.uri.fsPath) : [];
-    this.view?.webview.postMessage({ type: "instructionFiles", files });
+    const [files, indexed] = folder
+      ? await Promise.all([detectInstructionFiles(folder.uri.fsPath), scanWorkspaceFiles()])
+      : [[], []];
+    this.view?.webview.postMessage({
+      type: "instructionFiles",
+      files,
+      folderName: folder?.name ?? "",
+      fileCount: indexed.length
+    });
   }
 
   private async handleCapture(): Promise<void> {
@@ -252,15 +245,13 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
     this.view?.webview.postMessage({ type: "busy", busy: true });
     try {
       await ensureEmbeddedDaemon(this.client.getBaseUrl());
-      const wsContext = this.state.includeWorkspaceContext
-        ? await collectWorkspaceContext(false)
-        : undefined;
+      const wsContext = await collectWorkspaceContext(false, trimmed);
       const result = await this.client.rewrite({
         draft: trimmed,
         target: this.state.target,
         framing: this.state.framing,
         humanize: this.state.humanize,
-        ...(wsContext ? { context: wsContext } : {})
+        context: wsContext
       });
       this.state.lastResult = result;
       await this.context.workspaceState.update("prmptd.sidebarState", this.state);
@@ -864,11 +855,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       <p id="offlineBanner" class="notice notice-err" hidden></p>
 
       <section id="optionsDrawer" class="options" hidden>
-        <label class="switch-row" for="includeContext">
-          <span>Include workspace &amp; git context</span>
-          <input id="includeContext" class="sr-only" type="checkbox" checked />
-          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-        </label>
+        <p id="folderSummary" class="meta-note">Open folder: none</p>
         <div class="option-line">
           <label for="providerSelect">Provider</label>
           <select id="providerSelect">
@@ -988,7 +975,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       const modeLabel = document.getElementById("modeLabel");
       const modePopover = document.getElementById("modePopover");
       const humanizeEl = document.getElementById("humanize");
-      const includeContextEl = document.getElementById("includeContext");
+      const folderSummaryEl = document.getElementById("folderSummary");
       const providerSelect = document.getElementById("providerSelect");
       const clearKeyBtn = document.getElementById("clearKeyBtn");
       const instFilesEl = document.getElementById("instFiles");
@@ -1102,9 +1089,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         updateFramingUi();
         vscode.postMessage({ type: "updateHumanize", humanize: humanizeEl.checked });
       });
-      includeContextEl.addEventListener("change", () => {
-        vscode.postMessage({ type: "updateIncludeContext", includeWorkspaceContext: includeContextEl.checked });
-      });
       draftEl.addEventListener("input", () => vscode.postMessage({ type: "updateDraft", draft: draftEl.value }));
       improveBtn.addEventListener("click", () => {
         showError("");
@@ -1147,7 +1131,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         } else if (msg.type === "state" && msg.state) {
           currentFraming = msg.state.framing || "auto";
           humanizeEl.checked = Boolean(msg.state.humanize);
-          includeContextEl.checked = msg.state.includeWorkspaceContext !== false;
           const nextDraft = msg.state.draft || "";
           if (!hydrated) {
             draftEl.value = nextDraft;
@@ -1193,6 +1176,9 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           }
         } else if (msg.type === "instructionFiles") {
           const files = Array.isArray(msg.files) ? msg.files : [];
+          folderSummaryEl.textContent = msg.folderName
+            ? "Open folder: " + msg.folderName + " · " + (msg.fileCount ?? 0) + " files indexed (always on)"
+            : "Open folder: none";
           instFilesEl.textContent = files.length
             ? "Instruction files: " + files.join(", ")
             : "Instruction files: none detected";
