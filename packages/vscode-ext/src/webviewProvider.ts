@@ -387,6 +387,8 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       body {
         display: flex;
         flex-direction: column;
+        min-width: 240px;
+        overflow-x: auto;
         background: var(--bg);
         color: var(--ink);
         font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
@@ -396,37 +398,27 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       }
       .topbar {
         flex-shrink: 0;
-        height: 42px;
+        height: 44px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 6px;
-        padding: 0 12px;
+        gap: 8px;
+        padding: 0 14px;
         border-bottom: 1px solid var(--line);
       }
-      .brand { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+      .brand { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); flex-shrink: 0; }
       .wordmark { font-size: 13px; font-weight: 650; letter-spacing: -0.02em; }
-      .topbar-right { display: flex; align-items: center; gap: 4px; }
-      .status-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        font-size: 10.5px;
-        font-weight: 500;
-        color: var(--ink-muted);
-        white-space: nowrap;
-        padding: 0 4px;
-      }
-      .status-pill::before {
-        content: "";
-        width: 6px;
-        height: 6px;
+      .status-dot {
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         background: var(--ink-faint);
+        flex-shrink: 0;
+        transition: background 160ms var(--ease);
       }
-      .status-pill.ok::before { background: var(--ok); }
-      .status-pill.err { color: var(--err); }
-      .status-pill.err::before { background: var(--err); }
+      .status-dot.ok { background: var(--ok); }
+      .status-dot.err { background: var(--err); }
+      .topbar-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
       .btn-top {
         display: inline-flex;
         align-items: center;
@@ -448,14 +440,13 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       .btn-top:active { transform: scale(0.96); }
       .btn-top[aria-expanded="true"] { color: var(--ink); background: var(--surface-hover); border-color: var(--line); }
       .btn-top.key-ok { color: var(--ok); }
-      .btn-icon { width: 24px; padding: 0; }
       .shell {
         flex: 1;
         min-height: 0;
-        padding: 12px;
+        padding: 14px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 12px;
         overflow-y: auto;
       }
       .composer {
@@ -469,8 +460,8 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       }
       .composer-input {
         width: 100%;
-        min-height: 92px;
-        padding: 10px 11px;
+        min-height: 104px;
+        padding: 11px 12px;
         border: 0;
         outline: none;
         resize: vertical;
@@ -483,10 +474,11 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       .composer-input::placeholder { color: var(--ink-faint); }
       .composer-bar {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        padding: 6px 8px;
+        padding: 7px 9px;
         border-top: 1px solid var(--line);
         position: relative;
       }
@@ -511,7 +503,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       .mode-pill-btn:active { transform: scale(0.96); }
       .mode-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
       .mode-dot[hidden] { display: none; }
-      .route-receipt { font-size: 10.5px; color: var(--ink-faint); white-space: nowrap; }
       .mode-popover {
         position: absolute;
         left: 8px;
@@ -665,7 +656,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       }
       .empty-stage {
         flex: 1;
-        min-height: 150px;
+        min-height: 168px;
         border: 1px dashed var(--line-strong);
         border-radius: 10px;
         display: flex;
@@ -673,15 +664,15 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         align-items: center;
         justify-content: center;
         text-align: center;
-        gap: 4px;
-        padding: 18px;
+        gap: 5px;
+        padding: 20px;
         color: var(--ink-faint);
       }
       .empty-stage[hidden] { display: none; }
       .empty-title { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
-      .output-stage { flex: 1; min-height: 210px; display: flex; flex-direction: column; gap: 8px; }
+      .output-stage { flex: 1; min-height: 220px; display: flex; flex-direction: column; gap: 8px; }
       .output-stage[hidden] { display: none; }
-      .output-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .output-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
       .view-switch {
         display: inline-flex;
         padding: 2px;
@@ -691,7 +682,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       }
       .view-tab {
         height: 21px;
-        padding: 0 8px;
+        padding: 0 9px;
         border: 0;
         border-radius: 5px;
         background: transparent;
@@ -702,10 +693,18 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         cursor: pointer;
       }
       .view-tab[aria-selected="true"] { background: var(--surface-hover); color: var(--ink); }
-      .meta-badge { font-size: 10.5px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .meta-receipt {
+        margin: 0;
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-faint);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       .output-surface {
         flex: 1;
-        min-height: 150px;
+        min-height: 168px;
         display: flex;
         flex-direction: column;
         border-radius: 10px;
@@ -716,8 +715,8 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       .output-text {
         flex: 1;
         width: 100%;
-        min-height: 150px;
-        padding: 11px;
+        min-height: 168px;
+        padding: 12px;
         border: 0;
         outline: none;
         resize: vertical;
@@ -729,7 +728,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       }
       .diff-view {
         flex: 1;
-        min-height: 150px;
+        min-height: 168px;
         overflow: auto;
         padding: 6px 0;
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -767,15 +766,9 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           <path d="M8.75 10H11.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
         </svg>
         <span class="wordmark">prmptd</span>
+        <span id="healthDot" class="status-dot" title="Checking local daemon…" aria-label="Daemon status"></span>
       </div>
       <div class="topbar-right">
-        <span id="health" class="status-pill">checking</span>
-        <button id="themeBtn" class="btn-top btn-icon" type="button" title="Theme: Auto" aria-label="Theme">
-          <svg id="themeIcon" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4" />
-            <path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" />
-          </svg>
-        </button>
         <button id="apiKeyBtn" class="btn-top" type="button">Set Key</button>
         <button id="optionsBtn" class="btn-top" type="button" aria-expanded="false">Options</button>
       </div>
@@ -787,16 +780,13 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       <section class="composer">
         <textarea id="draft" class="composer-input" rows="5" maxlength="${MAX_DRAFT_CHARS}" placeholder="Write or pull a rough prompt to scope…"></textarea>
         <div class="composer-bar">
-          <div class="row">
-            <button id="modePill" class="mode-pill-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
-              <span id="modeDot" class="mode-dot" hidden></span>
-              <span id="modeLabel">Auto</span>
-              <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-            <span id="routeReceipt" class="route-receipt">auto</span>
-          </div>
+          <button id="modePill" class="mode-pill-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+            <span id="modeDot" class="mode-dot" hidden></span>
+            <span id="modeLabel">Auto</span>
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
 
           <div id="modePopover" class="mode-popover" role="dialog" hidden>
             <div class="modes" role="radiogroup" aria-label="Framing mode">
@@ -841,10 +831,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           <button id="clearKeyBtn" class="btn-subtle" type="button" hidden>Clear Key</button>
         </div>
         <p id="instFiles" class="hint">Instruction files: none detected</p>
-        <div class="row">
-          <button id="improveSelectionBtn" class="btn-subtle" style="flex:1;" type="button">Selection / Clipboard</button>
-          <button id="diagBtn" class="btn-subtle" type="button">Diag</button>
-        </div>
+        <button id="diagBtn" class="btn-subtle" type="button">Export redacted diagnostics</button>
       </section>
 
       <p id="status" class="toast" hidden></p>
@@ -857,20 +844,19 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
 
       <section id="result" class="output-stage" hidden>
         <div class="output-head">
-          <div class="row">
-            <div class="view-switch" role="tablist">
-              <button id="viewPromptBtn" class="view-tab" type="button" role="tab" aria-selected="true">Prompt</button>
-              <button id="viewDiffBtn" class="view-tab" type="button" role="tab" aria-selected="false">Diff</button>
-            </div>
-            <button id="diffBtn" class="btn-subtle" style="height:24px;padding:0 7px;" type="button">Side-by-side ↗</button>
+          <div class="view-switch" role="tablist">
+            <button id="viewPromptBtn" class="view-tab" type="button" role="tab" aria-selected="true">Prompt</button>
+            <button id="viewDiffBtn" class="view-tab" type="button" role="tab" aria-selected="false">Diff</button>
           </div>
-          <span id="meta" class="meta-badge"></span>
+          <button id="diffBtn" class="btn-subtle" style="height:24px;padding:0 8px;white-space:nowrap;" type="button">Side-by-side ↗</button>
         </div>
 
         <div class="output-surface">
           <textarea id="output" class="output-text" readonly></textarea>
           <div id="diffOutput" class="diff-view" hidden></div>
         </div>
+
+        <p id="meta" class="meta-receipt"></p>
 
         <div id="warningsBox" class="callout" hidden>
           <strong>Warnings</strong>
@@ -889,9 +875,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
 
     <script nonce="${nonce}">
       const vscode = acquireVsCodeApi();
-      const healthEl = document.getElementById("health");
-      const themeBtn = document.getElementById("themeBtn");
-      const themeIcon = document.getElementById("themeIcon");
+      const healthDot = document.getElementById("healthDot");
       const apiKeyBtn = document.getElementById("apiKeyBtn");
       const optionsBtn = document.getElementById("optionsBtn");
       const optionsDrawer = document.getElementById("optionsDrawer");
@@ -901,7 +885,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       const modeDot = document.getElementById("modeDot");
       const modeLabel = document.getElementById("modeLabel");
       const modePopover = document.getElementById("modePopover");
-      const routeReceipt = document.getElementById("routeReceipt");
       const humanizeEl = document.getElementById("humanize");
       const includeContextEl = document.getElementById("includeContext");
       const providerSelect = document.getElementById("providerSelect");
@@ -909,7 +892,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       const instFilesEl = document.getElementById("instFiles");
       const improveBtn = document.getElementById("improveBtn");
       const captureBtn = document.getElementById("captureBtn");
-      const improveSelectionBtn = document.getElementById("improveSelectionBtn");
       const diagBtn = document.getElementById("diagBtn");
       const statusEl = document.getElementById("status");
       const errorEl = document.getElementById("error");
@@ -934,18 +916,10 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       let showingDiff = false;
       let copyTimer;
 
-      const THEME_ICONS = {
-        system: '<circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4" /><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" />',
-        light: '<circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4" /><path d="M8 1.75v1.35M8 12.9v1.35M1.75 8h1.35M12.9 8h1.35M3.58 3.58l.95.95M11.47 11.47l.95.95M12.42 3.58l-.95.95M4.53 11.47l-.95.95" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />',
-        dark: '<path d="M12.9 10.1A5.25 5.25 0 0 1 5.9 3.1a5.5 5.5 0 1 0 7 7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />'
-      };
-
       function applyTheme(mode) {
         currentTheme = mode === "light" || mode === "dark" ? mode : "system";
         if (currentTheme === "system") document.body.removeAttribute("data-theme");
         else document.body.setAttribute("data-theme", currentTheme);
-        themeBtn.title = "Theme: " + (currentTheme === "system" ? "Auto" : currentTheme === "light" ? "Light" : "Dark");
-        themeIcon.innerHTML = THEME_ICONS[currentTheme];
         for (const b of themeButtons) b.setAttribute("aria-checked", String(b.dataset.theme === currentTheme));
       }
 
@@ -977,11 +951,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         const open = optionsDrawer.hidden;
         optionsDrawer.hidden = !open;
         optionsBtn.setAttribute("aria-expanded", String(open));
-      });
-      themeBtn.addEventListener("click", () => {
-        const next = currentTheme === "system" ? "light" : currentTheme === "light" ? "dark" : "system";
-        applyTheme(next);
-        vscode.postMessage({ type: "updateTheme", theme: next });
       });
       modePill.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1028,7 +997,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       apiKeyBtn.addEventListener("click", () => vscode.postMessage({ type: "setApiKey" }));
       clearKeyBtn.addEventListener("click", () => vscode.postMessage({ type: "clearApiKey" }));
       providerSelect.addEventListener("change", () => vscode.postMessage({ type: "updateProvider", provider: providerSelect.value }));
-      improveSelectionBtn.addEventListener("click", () => vscode.postMessage({ type: "improveSelectionOrClipboard" }));
       diagBtn.addEventListener("click", () => vscode.postMessage({ type: "exportDiagnostics" }));
       viewPromptBtn.addEventListener("click", () => setView(false));
       viewDiffBtn.addEventListener("click", () => setView(true));
@@ -1055,7 +1023,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           if (res) {
             outputEl.value = res.rewrittenPrompt || "";
             const route = res.meta?.autoRouted && res.meta?.intent ? "auto · " + res.meta.intent : (res.meta?.target || "local");
-            routeReceipt.textContent = route;
             metaEl.textContent = route + " · " + (res.meta?.provider || "local") + " · " + (res.meta?.latencyMs ?? 0) + "ms";
             diffOutput.textContent = "";
             for (const entry of (Array.isArray(msg.diff) ? msg.diff : [])) {
@@ -1089,12 +1056,13 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
           if (typeof msg.provider === "string") providerSelect.value = msg.provider;
         } else if (msg.type === "health" && msg.health) {
           if (msg.health.status === "online" && msg.health.health) {
-            healthEl.textContent = msg.health.health.airGapped ? "air-gapped" : (msg.health.health.defaultProvider || "local");
-            healthEl.className = "status-pill ok";
+            const label = msg.health.health.airGapped ? "air-gapped" : (msg.health.health.defaultProvider || "local");
+            healthDot.className = "status-dot ok";
+            healthDot.title = "Daemon online · " + label;
             offlineBanner.hidden = true;
           } else {
-            healthEl.textContent = "offline";
-            healthEl.className = "status-pill err";
+            healthDot.className = "status-dot err";
+            healthDot.title = "Daemon offline";
             offlineBanner.hidden = false;
             offlineBanner.textContent = "Local daemon unreachable. Check prmptd.daemonUrl or reload VS Code.";
           }
