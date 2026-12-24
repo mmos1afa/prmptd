@@ -193,9 +193,6 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
             typeof msg.draft === "string" ? msg.draft : this.state.draft
           );
           break;
-        case "improveSelectionOrClipboard":
-          await vscode.commands.executeCommand("prmptd.rewriteSelectionOrClipboard");
-          break;
         case "exportDiagnostics":
           await vscode.commands.executeCommand("prmptd.exportDiagnostics");
           break;
@@ -205,7 +202,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         case "copyResult":
           if (this.state.lastResult?.rewrittenPrompt) {
             await vscode.env.clipboard.writeText(this.state.lastResult.rewrittenPrompt);
-            this.postStatus("Copied rewritten prompt.");
+            this.postStatus("Copied to clipboard");
           }
           break;
         case "showDiff":
@@ -224,23 +221,23 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
   private async handleCapture(): Promise<void> {
     const captured = await captureSelectionOrClipboard();
     if (!captured.draft) {
-      this.postError("No editor selection or clipboard text found.");
+      this.postError("Select text in an editor or copy a draft first.");
       return;
     }
     this.state.draft = captured.draft.slice(0, MAX_DRAFT_CHARS);
     await this.context.workspaceState.update("prmptd.sidebarState", this.state);
     this.postState();
-    this.postStatus(`Captured from ${captured.source}.`);
+    this.postStatus(`Pulled from ${captured.source}`);
   }
 
   private async handleImproveDraft(draft: string): Promise<void> {
     const trimmed = draft.trim();
     if (!trimmed) {
-      this.postError("Enter a draft prompt or pull from selection/clipboard.");
+      this.postError("Write a prompt or pull from selection/clipboard.");
       return;
     }
     if (trimmed.length > MAX_DRAFT_CHARS) {
-      this.postError(`Draft exceeds ${MAX_DRAFT_CHARS.toLocaleString()} character limit.`);
+      this.postError(`Draft exceeds ${MAX_DRAFT_CHARS.toLocaleString()} characters.`);
       return;
     }
 
@@ -267,9 +264,9 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       this.postStatus(
         result.meta.noOp
           ? result.warnings?.length
-            ? "Unclear input — check warning."
-            : "Looks solid."
-          : "Improved and copied to clipboard."
+            ? "Unclear input — review warning below"
+            : "Already clear"
+          : "Improved and copied"
       );
       await this.pushHealth();
     } catch (err) {
@@ -285,7 +282,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
   }
 
   private async pushAuthStatus(): Promise<void> {
-    // Only send a boolean to the webview — never expose the raw API key.
+    // Only pass a boolean to the webview — never expose the raw API key.
     const existing = await this.context.secrets.get(SECRET_API_KEY);
     const provider = vscode.workspace
       .getConfiguration("prmptd")
@@ -328,61 +325,77 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
     <style>
       :root {
         --ease: cubic-bezier(0.23, 1, 0.32, 1);
-        --bg: #09090b;
-        --surface: #111114;
-        --surface-hover: #1a1a1f;
-        --surface-inset: #0c0c0f;
+        --bg: var(--vscode-sideBar-background, #18181b);
+        --surface: var(--vscode-editor-background, #111114);
+        --hover: var(--vscode-list-hoverBackground, rgba(255, 255, 255, 0.06));
+        --line: var(--vscode-panel-border, rgba(255, 255, 255, 0.1));
+        --ink: var(--vscode-foreground, #e4e4e7);
+        --muted: var(--vscode-descriptionForeground, #a1a1aa);
+        --cta-bg: var(--vscode-button-background, #f4f4f5);
+        --cta-hover: var(--vscode-button-hoverBackground, #e4e4e7);
+        --cta-ink: var(--vscode-button-foreground, #09090b);
+        --ring: var(--vscode-focusBorder, rgba(244, 244, 245, 0.45));
+        --ok: var(--vscode-testing-iconPassed, #34d399);
+        --warn: var(--vscode-editorWarning-foreground, #e5a93c);
+        --warn-bg: rgba(229, 169, 60, 0.09);
+        --err: var(--vscode-errorForeground, #f47174);
+        --err-bg: rgba(244, 113, 116, 0.09);
+        --diff-add: var(--vscode-diffEditor-insertedLineBackground, rgba(46, 160, 67, 0.16));
+        --diff-rem: var(--vscode-diffEditor-removedLineBackground, rgba(248, 81, 73, 0.15));
+        --track: rgba(128, 128, 136, 0.32);
+        --pop-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+      }
+
+      body[data-theme="dark"] {
+        --bg: #0c0c0e;
+        --surface: #131316;
+        --hover: rgba(255, 255, 255, 0.06);
         --line: rgba(255, 255, 255, 0.085);
-        --line-strong: rgba(255, 255, 255, 0.16);
-        --hi: rgba(255, 255, 255, 0.055);
-        --shadow-pop: 0 16px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 var(--hi);
         --ink: #f4f4f5;
-        --ink-muted: #a1a1aa;
-        --ink-faint: #71717a;
+        --muted: #9898a3;
         --cta-bg: #f4f4f5;
         --cta-hover: #e4e4e7;
         --cta-ink: #09090b;
+        --ring: rgba(244, 244, 245, 0.4);
         --ok: #34d399;
-        --warn: #f59e0b;
-        --warn-soft: rgba(245, 158, 11, 0.09);
-        --warn-line: rgba(245, 158, 11, 0.28);
+        --warn: #eab308;
+        --warn-bg: rgba(234, 179, 8, 0.08);
         --err: #fb7185;
-        --err-soft: rgba(251, 113, 133, 0.1);
-        --err-line: rgba(251, 113, 133, 0.28);
-        --diff-add: rgba(16, 185, 129, 0.13);
-        --diff-rem: rgba(244, 63, 94, 0.12);
+        --err-bg: rgba(251, 113, 133, 0.08);
+        --diff-add: rgba(16, 185, 129, 0.14);
+        --diff-rem: rgba(244, 63, 94, 0.13);
         --track: rgba(255, 255, 255, 0.18);
-        --ring: rgba(244, 244, 245, 0.42);
+        --pop-shadow: 0 16px 36px rgba(0, 0, 0, 0.56);
       }
-      body.vscode-light:not([data-theme="dark"]),
+
       body[data-theme="light"] {
-        --bg: #f5f5f7;
+        --bg: #f6f6f7;
         --surface: #ffffff;
-        --surface-hover: #ececf0;
-        --surface-inset: #f0f0f3;
+        --hover: rgba(9, 9, 11, 0.055);
         --line: rgba(9, 9, 11, 0.09);
-        --line-strong: rgba(9, 9, 11, 0.16);
-        --hi: rgba(255, 255, 255, 0.85);
-        --shadow-pop: 0 14px 32px rgba(9, 9, 11, 0.14);
         --ink: #09090b;
-        --ink-muted: #52525b;
-        --ink-faint: #71717a;
+        --muted: #52525b;
         --cta-bg: #09090b;
         --cta-hover: #27272a;
         --cta-ink: #ffffff;
+        --ring: rgba(9, 9, 11, 0.3);
         --ok: #059669;
         --warn: #b45309;
-        --warn-soft: rgba(217, 119, 6, 0.08);
-        --warn-line: rgba(217, 119, 6, 0.28);
-        --err: #e11d48;
-        --err-soft: rgba(225, 29, 72, 0.08);
-        --err-line: rgba(225, 29, 72, 0.26);
+        --warn-bg: rgba(180, 83, 9, 0.07);
+        --err: #be123c;
+        --err-bg: rgba(190, 18, 60, 0.07);
         --diff-add: rgba(16, 185, 129, 0.14);
         --diff-rem: rgba(244, 63, 94, 0.12);
-        --track: rgba(9, 9, 11, 0.18);
-        --ring: rgba(9, 9, 11, 0.28);
+        --track: rgba(9, 9, 11, 0.2);
+        --pop-shadow: 0 14px 32px rgba(9, 9, 11, 0.14);
       }
+
       * { box-sizing: border-box; }
+      ::selection { background: var(--hover); color: var(--ink); }
+      ::-webkit-scrollbar { width: 5px; height: 5px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+
       html, body { height: 100%; margin: 0; }
       body {
         display: flex;
@@ -391,172 +404,227 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         overflow-x: auto;
         background: var(--bg);
         color: var(--ink);
-        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-        font-size: 12.5px;
+        font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+        font-size: 12px;
         line-height: 1.45;
         -webkit-font-smoothing: antialiased;
       }
+
+      button, select, textarea { font: inherit; color: inherit; }
+      button:focus-visible, select:focus-visible, textarea:focus-visible {
+        outline: 1.5px solid var(--ring);
+        outline-offset: -1.5px;
+      }
+
+      /* Flush top bar */
       .topbar {
         flex-shrink: 0;
-        height: 44px;
+        height: 38px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 0 14px;
+        padding: 0 12px 0 14px;
         border-bottom: 1px solid var(--line);
       }
-      .brand { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); flex-shrink: 0; }
-      .wordmark { font-size: 13px; font-weight: 650; letter-spacing: -0.02em; }
-      .status-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--ink-faint);
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
         flex-shrink: 0;
+      }
+      .wordmark {
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--muted);
         transition: background 160ms var(--ease);
       }
       .status-dot.ok { background: var(--ok); }
       .status-dot.err { background: var(--err); }
-      .topbar-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-      .btn-top {
+
+      .nav-actions {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        gap: 4px;
+        gap: 2px;
+      }
+      .btn-quiet {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
         height: 24px;
         padding: 0 7px;
-        border-radius: 6px;
-        border: 1px solid transparent;
+        border: 0;
+        border-radius: 5px;
         background: transparent;
-        color: var(--ink-muted);
-        font: inherit;
+        color: var(--muted);
         font-size: 11px;
         font-weight: 500;
         cursor: pointer;
-        transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease), transform 110ms var(--ease);
+        white-space: nowrap;
+        transition: background 140ms var(--ease), color 140ms var(--ease), transform 110ms var(--ease);
       }
-      .btn-top:hover { color: var(--ink); background: var(--surface-hover); border-color: var(--line); }
-      .btn-top:active { transform: scale(0.96); }
-      .btn-top[aria-expanded="true"] { color: var(--ink); background: var(--surface-hover); border-color: var(--line); }
-      .btn-top.key-ok { color: var(--ok); }
-      .shell {
+      .btn-quiet:hover { background: var(--hover); color: var(--ink); }
+      .btn-quiet:active { transform: scale(0.97); }
+      .btn-quiet[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+      .key-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--ok);
+      }
+      .key-dot[hidden] { display: none; }
+
+      /* Scrollable flush inspector stack */
+      .stack {
         flex: 1;
         min-height: 0;
-        padding: 14px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
         overflow-y: auto;
       }
-      .composer {
+
+      /* Draft input section */
+      .draft-section {
         flex-shrink: 0;
-        border-radius: 10px;
-        border: 1px solid var(--line-strong);
-        background: var(--surface);
-        box-shadow: inset 0 1px 0 var(--hi);
-        display: flex;
-        flex-direction: column;
+        border-bottom: 1px solid var(--line);
       }
-      .composer-input {
+      .draft-input {
         width: 100%;
-        min-height: 104px;
-        padding: 11px 12px;
+        min-height: 112px;
+        padding: 12px 14px;
         border: 0;
-        outline: none;
         resize: vertical;
         background: transparent;
         color: var(--ink);
-        font: inherit;
+        caret-color: var(--ink);
         font-size: 12.5px;
-        line-height: 1.5;
+        line-height: 1.55;
+        display: block;
       }
-      .composer-input::placeholder { color: var(--ink-faint); }
-      .composer-bar {
+      .draft-input::placeholder { color: var(--muted); opacity: 0.72; }
+
+      .toolbar {
+        position: relative;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 6px;
-        padding: 7px 9px;
-        border-top: 1px solid var(--line);
-        position: relative;
+        padding: 6px 10px 8px 12px;
       }
-      .row { display: flex; align-items: center; gap: 5px; }
-      .mode-pill-btn {
+      .toolbar-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .mode-trigger {
         display: inline-flex;
         align-items: center;
         gap: 5px;
         height: 26px;
-        padding: 0 8px;
-        border-radius: 999px;
-        border: 1px solid var(--line-strong);
-        background: var(--surface-inset);
+        padding: 0 7px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--hover);
         color: var(--ink);
-        font: inherit;
         font-size: 11px;
-        font-weight: 550;
+        font-weight: 500;
         cursor: pointer;
         transition: background 140ms var(--ease), transform 110ms var(--ease);
       }
-      .mode-pill-btn:hover { background: var(--surface-hover); }
-      .mode-pill-btn:active { transform: scale(0.96); }
-      .mode-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
-      .mode-dot[hidden] { display: none; }
-      .mode-popover {
+      .mode-trigger:hover { filter: brightness(1.08); }
+      .mode-trigger:active { transform: scale(0.97); }
+      .humanize-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--ok);
+      }
+      .humanize-dot[hidden] { display: none; }
+
+      .btn-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 26px;
+        padding: 0 11px;
+        border: 0;
+        border-radius: 5px;
+        background: var(--cta-bg);
+        color: var(--cta-ink);
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 140ms var(--ease), transform 110ms var(--ease);
+      }
+      .btn-cta:hover:not(:disabled) { background: var(--cta-hover); }
+      .btn-cta:active:not(:disabled) { transform: scale(0.97); }
+      .btn-cta:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      /* Mode popover — elevation declared once (shadow, no heavy border) */
+      .popover {
         position: absolute;
-        left: 8px;
-        top: calc(100% + 6px);
-        z-index: 30;
-        min-width: 210px;
-        padding: 9px;
-        border-radius: 12px;
-        border: 1px solid var(--line-strong);
+        left: 12px;
+        top: calc(100% + 2px);
+        z-index: 20;
+        width: 212px;
+        padding: 10px;
+        border-radius: 10px;
         background: var(--surface);
-        box-shadow: var(--shadow-pop);
+        box-shadow: var(--pop-shadow);
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 9px;
         transform-origin: top left;
         animation: popIn 140ms var(--ease);
       }
-      .mode-popover[hidden] { display: none; }
+      .popover[hidden] { display: none; }
       @keyframes popIn {
         from { opacity: 0; transform: translateY(-4px) scale(0.96); }
         to { opacity: 1; transform: translateY(0) scale(1); }
       }
-      .modes {
+      .seg-row {
         display: flex;
         gap: 2px;
         padding: 2px;
-        border-radius: 8px;
-        background: var(--surface-inset);
-        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--hover);
       }
       .seg {
         flex: 1;
-        height: 24px;
+        height: 23px;
         border: 0;
-        border-radius: 6px;
+        border-radius: 4px;
         background: transparent;
-        color: var(--ink-muted);
-        font: inherit;
+        color: var(--muted);
         font-size: 11px;
         font-weight: 500;
         cursor: pointer;
-        transition: background 140ms var(--ease), color 140ms var(--ease), transform 110ms var(--ease);
+        transition: background 130ms var(--ease), color 130ms var(--ease);
       }
       .seg:hover:not([aria-checked="true"]) { color: var(--ink); }
-      .seg:active { transform: scale(0.96); }
-      .seg[aria-checked="true"] { background: var(--cta-bg); color: var(--cta-ink); font-weight: 600; }
-      .divider { height: 1px; background: var(--line); }
+      .seg[aria-checked="true"] {
+        background: var(--cta-bg);
+        color: var(--cta-ink);
+        font-weight: 600;
+      }
+      .rule { height: 1px; background: var(--line); }
+
+      /* iOS-style switch */
       .switch-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
         font-size: 11.5px;
-        font-weight: 500;
         color: var(--ink);
         cursor: pointer;
         user-select: none;
@@ -564,8 +632,8 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       .sr-only { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
       .switch-track {
         position: relative;
-        width: 32px;
-        height: 18px;
+        width: 30px;
+        height: 17px;
         border-radius: 999px;
         background: var(--track);
         transition: background 180ms var(--ease);
@@ -575,184 +643,171 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         position: absolute;
         top: 2px;
         left: 2px;
-        width: 14px;
-        height: 14px;
+        width: 13px;
+        height: 13px;
         border-radius: 50%;
         background: #ffffff;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
         transition: transform 180ms var(--ease);
       }
       .switch-row:has(input:checked) .switch-track { background: #34d399; }
-      .switch-row:has(input:checked) .switch-thumb { transform: translateX(14px); }
-      .btn-subtle {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        height: 27px;
-        padding: 0 9px;
-        border-radius: 7px;
-        border: 1px solid var(--line);
-        background: transparent;
-        color: var(--ink-muted);
-        font: inherit;
-        font-size: 11px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease), transform 110ms var(--ease);
-      }
-      .btn-subtle:hover:not(:disabled) { color: var(--ink); background: var(--surface-hover); border-color: var(--line-strong); }
-      .btn-subtle:active:not(:disabled) { transform: scale(0.96); }
-      .btn-cta {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        height: 27px;
-        padding: 0 11px;
-        border: 0;
-        border-radius: 7px;
-        background: var(--cta-bg);
-        color: var(--cta-ink);
-        font: inherit;
-        font-size: 11.5px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 140ms var(--ease), transform 110ms var(--ease);
-      }
-      .btn-cta:hover:not(:disabled) { background: var(--cta-hover); }
-      .btn-cta:active:not(:disabled) { transform: scale(0.96); }
-      .btn-cta:disabled { opacity: 0.52; cursor: not-allowed; }
-      .options-drawer {
+      .switch-row:has(input:checked) .switch-thumb { transform: translateX(13px); }
+
+      /* Options flush inspector drawer */
+      .options {
         flex-shrink: 0;
-        border-radius: 10px;
-        border: 1px solid var(--line);
-        background: var(--surface);
-        padding: 10px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
         display: flex;
         flex-direction: column;
+        gap: 10px;
+      }
+      .options[hidden] { display: none; }
+      .option-line {
+        display: flex;
+        align-items: center;
         gap: 8px;
       }
-      .options-drawer[hidden] { display: none; }
+      .option-line label {
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
       select {
         flex: 1;
-        height: 27px;
-        padding: 0 7px;
-        border-radius: 7px;
+        height: 26px;
+        padding: 0 6px;
         border: 1px solid var(--line);
-        background: var(--surface-inset);
+        border-radius: 5px;
+        background: var(--surface);
         color: var(--ink);
-        font: inherit;
         font-size: 11px;
       }
-      .hint { margin: 0; font-size: 11px; color: var(--ink-faint); }
-      .toast { margin: 0; font-size: 11px; color: var(--ok); }
-      .error {
+      .meta-note {
         margin: 0;
-        padding: 7px 10px;
-        border-radius: 8px;
-        border: 1px solid var(--err-line);
-        background: var(--err-soft);
-        color: var(--err);
+        font-size: 11px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Inline notices */
+      .notice {
+        margin: 0;
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--line);
         font-size: 11.5px;
       }
-      .empty-stage {
-        flex: 1;
-        min-height: 168px;
-        border: 1px dashed var(--line-strong);
-        border-radius: 10px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        gap: 5px;
-        padding: 20px;
-        color: var(--ink-faint);
-      }
-      .empty-stage[hidden] { display: none; }
-      .empty-title { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--ink-muted); }
-      .output-stage { flex: 1; min-height: 220px; display: flex; flex-direction: column; gap: 8px; }
-      .output-stage[hidden] { display: none; }
-      .output-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
-      .view-switch {
-        display: inline-flex;
-        padding: 2px;
-        border-radius: 7px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-      }
-      .view-tab {
-        height: 21px;
-        padding: 0 9px;
-        border: 0;
-        border-radius: 5px;
-        background: transparent;
-        color: var(--ink-muted);
-        font: inherit;
-        font-size: 11px;
-        font-weight: 550;
-        cursor: pointer;
-      }
-      .view-tab[aria-selected="true"] { background: var(--surface-hover); color: var(--ink); }
-      .meta-receipt {
+      .notice[hidden] { display: none; }
+      .notice-ok { color: var(--ok); }
+      .notice-err { color: var(--err); background: var(--err-bg); }
+      .notice-warn { color: var(--warn); background: var(--warn-bg); }
+      .notice-warn ul { margin: 4px 0 0; padding-left: 16px; color: var(--ink); }
+      .notice-title { font-weight: 600; font-size: 11px; margin-bottom: 2px; }
+
+      /* Quiet empty state — no dashed box */
+      .empty-hint {
+        padding: 20px 14px;
         margin: 0;
-        font-size: 10.5px;
-        font-variant-numeric: tabular-nums;
-        color: var(--ink-faint);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-size: 11.5px;
+        color: var(--muted);
       }
-      .output-surface {
+      .empty-hint[hidden] { display: none; }
+
+      /* Output flush section */
+      .output-section {
         flex: 1;
-        min-height: 168px;
+        min-height: 220px;
         display: flex;
         flex-direction: column;
-        border-radius: 10px;
-        border: 1px solid var(--line);
+      }
+      .output-section[hidden] { display: none; }
+      .tab-bar {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 10px 0 14px;
+        height: 34px;
+        border-bottom: 1px solid var(--line);
+      }
+      .tabs {
+        display: inline-flex;
+        align-items: stretch;
+        gap: 14px;
+        height: 100%;
+      }
+      .tab {
+        display: inline-flex;
+        align-items: center;
+        padding: 0;
+        border: 0;
+        border-bottom: 1.5px solid transparent;
+        background: transparent;
+        color: var(--muted);
+        font-size: 11.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: color 130ms var(--ease), border-color 130ms var(--ease);
+      }
+      .tab:hover { color: var(--ink); }
+      .tab[aria-selected="true"] {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+      }
+      .output-body {
+        flex: 1;
+        min-height: 170px;
+        display: flex;
+        flex-direction: column;
         background: var(--surface);
-        overflow: hidden;
       }
       .output-text {
         flex: 1;
         width: 100%;
-        min-height: 168px;
-        padding: 12px;
+        min-height: 170px;
+        padding: 12px 14px;
         border: 0;
-        outline: none;
-        resize: vertical;
+        resize: none;
         background: transparent;
         color: var(--ink);
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-family: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: 11.5px;
-        line-height: 1.55;
+        line-height: 1.6;
       }
       .diff-view {
         flex: 1;
-        min-height: 168px;
+        min-height: 170px;
         overflow: auto;
-        padding: 6px 0;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        padding: 8px 0;
+        font-family: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: 11px;
-        line-height: 1.5;
+        line-height: 1.55;
       }
       .diff-view[hidden] { display: none; }
-      .diff-line { padding: 1px 10px; white-space: pre-wrap; word-break: break-word; }
-      .diff-add { background: var(--diff-add); color: var(--ink); }
-      .diff-remove { background: var(--diff-rem); color: var(--ink-muted); }
-      .callout {
-        padding: 8px 10px;
-        border-radius: 9px;
-        border: 1px solid var(--warn-line);
-        background: var(--warn-soft);
-        font-size: 11.5px;
+      .diff-line { padding: 1px 14px; white-space: pre-wrap; word-break: break-word; }
+      .diff-add { background: var(--diff-add); }
+      .diff-remove { background: var(--diff-rem); color: var(--muted); }
+
+      .output-footer {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 14px 12px;
+        border-top: 1px solid var(--line);
       }
-      .callout strong { display: block; font-size: 11px; color: var(--warn); margin-bottom: 3px; }
-      .callout ul { margin: 0; padding-left: 16px; color: var(--ink); }
-      .callout p { margin: 0; color: var(--ink-muted); }
-      .footer { display: flex; gap: 6px; flex-shrink: 0; }
-      .footer .btn-cta { flex: 1; height: 31px; }
+      .output-meta {
+        font-size: 10.5px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
       @media (prefers-reduced-motion: reduce) {
-        .mode-popover { animation: none; }
+        .popover { animation: none; }
         * { transition: none !important; }
       }
     </style>
@@ -760,116 +815,126 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
   <body>
     <header class="topbar">
       <div class="brand">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <rect x="1.25" y="1.75" width="13.5" height="12.5" rx="3" stroke="currentColor" stroke-width="1.4" />
           <path d="M4.75 6L7.25 8L4.75 10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
           <path d="M8.75 10H11.25" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
         </svg>
         <span class="wordmark">prmptd</span>
-        <span id="healthDot" class="status-dot" title="Checking local daemon…" aria-label="Daemon status"></span>
+        <span id="healthDot" class="status-dot" title="Checking local daemon"></span>
       </div>
-      <div class="topbar-right">
-        <button id="apiKeyBtn" class="btn-top" type="button">Set Key</button>
-        <button id="optionsBtn" class="btn-top" type="button" aria-expanded="false">Options</button>
+      <div class="nav-actions">
+        <button id="apiKeyBtn" class="btn-quiet" type="button" title="API key (SecretStorage)">
+          <span id="keyDot" class="key-dot" hidden></span>
+          <span id="keyLabel">Key</span>
+        </button>
+        <button id="optionsBtn" class="btn-quiet" type="button" aria-expanded="false">Options</button>
       </div>
     </header>
 
-    <main class="shell">
-      <p id="offlineBanner" class="error" hidden></p>
+    <main class="stack">
+      <p id="offlineBanner" class="notice notice-err" hidden></p>
 
-      <section class="composer">
-        <textarea id="draft" class="composer-input" rows="5" maxlength="${MAX_DRAFT_CHARS}" placeholder="Write or pull a rough prompt to scope…"></textarea>
-        <div class="composer-bar">
-          <button id="modePill" class="mode-pill-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
-            <span id="modeDot" class="mode-dot" hidden></span>
+      <section class="draft-section">
+        <textarea
+          id="draft"
+          class="draft-input"
+          rows="5"
+          maxlength="${MAX_DRAFT_CHARS}"
+          placeholder="Write or paste a prompt to scope…"
+        ></textarea>
+        <div class="toolbar">
+          <button id="modePill" class="mode-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">
+            <span id="modeDot" class="humanize-dot" hidden></span>
             <span id="modeLabel">Auto</span>
             <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M4.5 6.25L8 9.75L11.5 6.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
 
-          <div id="modePopover" class="mode-popover" role="dialog" hidden>
-            <div class="modes" role="radiogroup" aria-label="Framing mode">
+          <div id="modePopover" class="popover" role="dialog" hidden>
+            <div class="seg-row" role="radiogroup" aria-label="Mode">
               <button class="seg" type="button" role="radio" data-framing="auto" aria-checked="true">Auto</button>
               <button class="seg" type="button" role="radio" data-framing="web" aria-checked="false">Chat</button>
               <button class="seg" type="button" role="radio" data-framing="ai" aria-checked="false">Adv</button>
             </div>
-            <div class="divider"></div>
             <label class="switch-row" for="humanize">
               <span>Humanize</span>
               <input id="humanize" class="sr-only" type="checkbox" />
               <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
             </label>
-            <div class="modes" role="radiogroup" aria-label="Theme">
+            <div class="rule"></div>
+            <div class="seg-row" role="radiogroup" aria-label="Theme">
               <button class="seg" type="button" role="radio" data-theme="system" aria-checked="true">Auto</button>
               <button class="seg" type="button" role="radio" data-theme="light" aria-checked="false">Light</button>
               <button class="seg" type="button" role="radio" data-theme="dark" aria-checked="false">Dark</button>
             </div>
           </div>
 
-          <div class="row">
-            <button id="captureBtn" class="btn-subtle" type="button">Pull</button>
+          <div class="toolbar-right">
+            <button id="captureBtn" class="btn-quiet" type="button" title="Pull from selection or clipboard">Pull</button>
             <button id="improveBtn" class="btn-cta" type="button">Improve</button>
           </div>
         </div>
       </section>
 
-      <section id="optionsDrawer" class="options-drawer" hidden>
+      <section id="optionsDrawer" class="options" hidden>
         <label class="switch-row" for="includeContext">
-          <span>Workspace &amp; git context</span>
+          <span>Include workspace &amp; git context</span>
           <input id="includeContext" class="sr-only" type="checkbox" checked />
           <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
         </label>
-        <div class="row">
-          <select id="providerSelect" aria-label="Provider">
-            <option value="auto">Auto provider</option>
+        <div class="option-line">
+          <label for="providerSelect">Provider</label>
+          <select id="providerSelect">
+            <option value="auto">Auto</option>
             <option value="openai">OpenAI</option>
             <option value="gemini">Gemini</option>
             <option value="anthropic">Anthropic</option>
             <option value="local">Local fallback</option>
           </select>
-          <button id="clearKeyBtn" class="btn-subtle" type="button" hidden>Clear Key</button>
+          <button id="clearKeyBtn" class="btn-quiet" type="button" hidden>Clear key</button>
         </div>
-        <p id="instFiles" class="hint">Instruction files: none detected</p>
-        <button id="diagBtn" class="btn-subtle" type="button">Export redacted diagnostics</button>
+        <p id="instFiles" class="meta-note">Instruction files: none detected</p>
+        <button id="diagBtn" class="btn-quiet" style="align-self:flex-start;padding-left:0;" type="button">Export redacted diagnostics</button>
       </section>
 
-      <p id="status" class="toast" hidden></p>
-      <p id="error" class="error" hidden></p>
+      <p id="status" class="notice notice-ok" hidden></p>
+      <p id="error" class="notice notice-err" hidden></p>
+      <p id="emptyState" class="empty-hint">Press Ctrl+Alt+P anywhere to scope selection or clipboard.</p>
 
-      <section id="emptyState" class="empty-stage">
-        <p class="empty-title">Ready to scope</p>
-        <p class="hint">Pinned pill at bottom-right works alongside Copilot, Codex, Antigravity &amp; Claude Code (Ctrl+Alt+P).</p>
-      </section>
-
-      <section id="result" class="output-stage" hidden>
-        <div class="output-head">
-          <div class="view-switch" role="tablist">
-            <button id="viewPromptBtn" class="view-tab" type="button" role="tab" aria-selected="true">Prompt</button>
-            <button id="viewDiffBtn" class="view-tab" type="button" role="tab" aria-selected="false">Diff</button>
+      <section id="result" class="output-section" hidden>
+        <div class="tab-bar">
+          <div class="tabs" role="tablist">
+            <button id="viewPromptBtn" class="tab" type="button" role="tab" aria-selected="true">Prompt</button>
+            <button id="viewDiffBtn" class="tab" type="button" role="tab" aria-selected="false">Diff</button>
           </div>
-          <button id="diffBtn" class="btn-subtle" style="height:24px;padding:0 8px;white-space:nowrap;" type="button">Side-by-side ↗</button>
+          <button id="diffBtn" class="btn-quiet" type="button" title="Open native side-by-side diff">
+            <span>Compare</span>
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M9.5 2.75H13.25V6.5M13.25 2.75L7.5 8.5M6.5 3.75H3.75A1 1 0 0 0 2.75 4.75V12.25A1 1 0 0 0 3.75 13.25H11.25A1 1 0 0 0 12.25 12.25V9.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
         </div>
 
-        <div class="output-surface">
+        <div id="warningsBox" class="notice notice-warn" hidden>
+          <div class="notice-title">Warnings</div>
+          <ul id="warnings"></ul>
+        </div>
+        <div id="patchBox" class="notice notice-warn" hidden>
+          <div class="notice-title">Instruction file note</div>
+          <div id="patchText"></div>
+        </div>
+
+        <div class="output-body">
           <textarea id="output" class="output-text" readonly></textarea>
           <div id="diffOutput" class="diff-view" hidden></div>
         </div>
 
-        <p id="meta" class="meta-receipt"></p>
-
-        <div id="warningsBox" class="callout" hidden>
-          <strong>Warnings</strong>
-          <ul id="warnings"></ul>
-        </div>
-        <div id="patchBox" class="callout" hidden>
-          <strong>Instruction file note</strong>
-          <p id="patchText"></p>
-        </div>
-
-        <div class="footer">
+        <footer class="output-footer">
+          <span id="meta" class="output-meta"></span>
           <button id="copyBtn" class="btn-cta" type="button">Copy</button>
-        </div>
+        </footer>
       </section>
     </main>
 
@@ -877,6 +942,8 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       const vscode = acquireVsCodeApi();
       const healthDot = document.getElementById("healthDot");
       const apiKeyBtn = document.getElementById("apiKeyBtn");
+      const keyDot = document.getElementById("keyDot");
+      const keyLabel = document.getElementById("keyLabel");
       const optionsBtn = document.getElementById("optionsBtn");
       const optionsDrawer = document.getElementById("optionsDrawer");
       const offlineBanner = document.getElementById("offlineBanner");
@@ -1050,8 +1117,9 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
             : "Instruction files: none detected";
         } else if (msg.type === "authStatus") {
           const hasKey = Boolean(msg.hasApiKey);
-          apiKeyBtn.textContent = hasKey ? "Key ✓" : "Set Key";
-          apiKeyBtn.className = hasKey ? "btn-top key-ok" : "btn-top";
+          keyDot.hidden = !hasKey;
+          keyLabel.textContent = hasKey ? "Key" : "Set key";
+          apiKeyBtn.title = hasKey ? "API key stored in SecretStorage (click to replace)" : "Set API key in SecretStorage";
           clearKeyBtn.hidden = !hasKey;
           if (typeof msg.provider === "string") providerSelect.value = msg.provider;
         } else if (msg.type === "health" && msg.health) {
