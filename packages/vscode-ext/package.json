@@ -12,8 +12,10 @@
     "Other"
   ],
   "activationEvents": [
+    "onStartupFinished",
     "onView:prmptd.sidebar",
     "onCommand:prmptd.rewriteSelectionOrClipboard",
+    "onCommand:prmptd.quickMenu",
     "onCommand:prmptd.setApiKey",
     "onCommand:prmptd.clearApiKey"
   ],
@@ -53,6 +55,12 @@
         "icon": "$(sparkle)"
       },
       {
+        "command": "prmptd.quickMenu",
+        "title": "Quick Mode & Settings",
+        "category": "prmptd",
+        "icon": "$(sliders)"
+      },
+      {
         "command": "prmptd.setApiKey",
         "title": "Set API Key (SecretStorage)",
         "category": "prmptd"
@@ -85,6 +93,19 @@
           "when": "view == prmptd.sidebar",
           "group": "navigation"
         }
+      ],
+      "editor/title": [
+        {
+          "command": "prmptd.rewriteSelectionOrClipboard",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "prmptd.rewriteSelectionOrClipboard",
+          "when": "editorHasSelection",
+          "group": "navigation"
+        }
       ]
     },
     "keybindings": [
@@ -92,6 +113,11 @@
         "command": "prmptd.rewriteSelectionOrClipboard",
         "key": "ctrl+alt+p",
         "mac": "cmd+alt+p"
+      },
+      {
+        "command": "prmptd.quickMenu",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m"
       }
     ],
     "configuration": {
