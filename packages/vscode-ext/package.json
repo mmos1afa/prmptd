@@ -4,6 +4,7 @@
   "description": "Local-first prompt rewriting and scoping sidebar + shortcut bridge for Copilot, Codex, Antigravity, Gemini, and web chats.",
   "version": "0.1.0",
   "private": true,
+  "icon": "media/logo.png",
   "engines": {
     "vscode": "^1.90.0"
   },

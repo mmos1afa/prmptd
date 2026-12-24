@@ -41,4 +41,9 @@ for (const [src, dest] of [
   fs.copyFileSync(path.join(pkgDir, src), path.join(distDir, dest));
 }
 
+const iconsSrc = path.join(pkgDir, "icons");
+if (fs.existsSync(iconsSrc)) {
+  fs.cpSync(iconsSrc, path.join(distDir, "icons"), { recursive: true });
+}
+
 console.log("[chrome-ext] Built dist/");

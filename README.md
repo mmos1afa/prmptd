@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="assets/logo-256.png" alt="prmptd logo" width="72" height="72" />
+</p>
+
 # prmptd
 
 > **Fully vibecoded.**
