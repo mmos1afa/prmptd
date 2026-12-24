@@ -162,11 +162,10 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
             await this.context.workspaceState.update("prmptd.sidebarState", this.state);
           }
           break;
-        case "clearDraft":
+        case "clearOutput":
           this.state.draft = "";
           this.state.lastResult = undefined;
           await this.context.workspaceState.update("prmptd.sidebarState", this.state);
-          this.postState();
           break;
         case "updateFraming":
           if (msg.framing === "auto" || msg.framing === "web" || msg.framing === "ai") {
@@ -232,7 +231,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
     }
     this.state.draft = captured.draft.slice(0, MAX_DRAFT_CHARS);
     await this.context.workspaceState.update("prmptd.sidebarState", this.state);
-    this.postState();
+    this.view?.webview.postMessage({ type: "pulledDraft", draft: this.state.draft });
     this.postStatus(`Pulled from ${captured.source}`);
   }
 
@@ -1016,7 +1015,24 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       let currentFraming = "auto";
       let currentTheme = "system";
       let showingDiff = false;
+      let hydrated = false;
       let copyTimer;
+
+      // Edit textarea via Chromium's native command pipeline so Ctrl+Z / Ctrl+Y
+      // continues to work cleanly after Pull and Clear.
+      function replaceDraftPreservingUndo(nextText) {
+        if (draftEl.value === nextText) return;
+        draftEl.focus();
+        draftEl.select();
+        const ok =
+          nextText === ""
+            ? typeof document.execCommand === "function" && document.execCommand("delete", false)
+            : typeof document.execCommand === "function" && document.execCommand("insertText", false, nextText);
+        if (!ok) {
+          draftEl.value = nextText;
+        }
+        vscode.postMessage({ type: "updateDraft", draft: draftEl.value });
+      }
 
       function applyTheme(mode) {
         currentTheme = mode === "light" || mode === "dark" ? mode : "system";
@@ -1099,7 +1115,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
       clearBtn.addEventListener("click", () => {
         showError("");
         statusEl.hidden = true;
-        draftEl.value = "";
+        replaceDraftPreservingUndo("");
         outputEl.value = "";
         diffOutput.textContent = "";
         metaEl.textContent = "";
@@ -1108,7 +1124,7 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
         copyBtn.disabled = true;
         diffBtn.disabled = true;
         setView(false);
-        vscode.postMessage({ type: "clearDraft" });
+        vscode.postMessage({ type: "clearOutput" });
       });
       apiKeyBtn.addEventListener("click", () => vscode.postMessage({ type: "setApiKey" }));
       clearKeyBtn.addEventListener("click", () => vscode.postMessage({ type: "clearApiKey" }));
@@ -1126,11 +1142,19 @@ export class PrmptdSidebarProvider implements vscode.WebviewViewProvider {
 
       window.addEventListener("message", (event) => {
         const msg = event.data;
-        if (msg.type === "state" && msg.state) {
+        if (msg.type === "pulledDraft" && typeof msg.draft === "string") {
+          replaceDraftPreservingUndo(msg.draft);
+        } else if (msg.type === "state" && msg.state) {
           currentFraming = msg.state.framing || "auto";
           humanizeEl.checked = Boolean(msg.state.humanize);
           includeContextEl.checked = msg.state.includeWorkspaceContext !== false;
-          draftEl.value = msg.state.draft || "";
+          const nextDraft = msg.state.draft || "";
+          if (!hydrated) {
+            draftEl.value = nextDraft;
+            hydrated = true;
+          } else if (draftEl.value !== nextDraft) {
+            replaceDraftPreservingUndo(nextDraft);
+          }
           applyTheme(msg.state.theme || "system");
           updateFramingUi();
           const res = msg.state.lastResult;

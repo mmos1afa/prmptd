@@ -16,6 +16,12 @@ function isGibberishToken(token: string): boolean {
   return false;
 }
 
+const COMMON_VOWELLESS_ACRONYMS = new Set([
+  "sql", "css", "cli", "mcp", "npm", "sdk", "jwt", "xml", "yml", "pdf",
+  "svg", "png", "jpg", "dom", "ssh", "tls", "ssl", "dns", "tcp", "udp",
+  "cpu", "gpu", "llm", "mvc", "tdd", "bdd"
+]);
+
 export function detectInputQuality(draft: string): ContradictionWarning[] {
   const trimmed = draft.trim();
   if (!trimmed) return [];
@@ -32,7 +38,11 @@ export function detectInputQuality(draft: string): ContradictionWarning[] {
   };
 
   const lettersOnly = trimmed.replace(/[^a-z]/gi, "");
-  if (lettersOnly.length < 2) {
+  if (lettersOnly.length < 3) {
+    return [warning];
+  }
+
+  if (new Set(lettersOnly.toLowerCase()).size < 2) {
     return [warning];
   }
 
@@ -41,6 +51,15 @@ export function detectInputQuality(draft: string): ContradictionWarning[] {
   }
 
   const tokens = trimmed.split(/\s+/).filter(Boolean);
+  if (
+    tokens.length === 1 &&
+    lettersOnly.length === 3 &&
+    !/[aeiouy]/i.test(lettersOnly) &&
+    !COMMON_VOWELLESS_ACRONYMS.has(lettersOnly.toLowerCase())
+  ) {
+    return [warning];
+  }
+
   if (tokens.length <= 6) {
     const candidateTokens = tokens.filter((t) => t.replace(/[^a-z]/gi, "").length >= 4);
     if (candidateTokens.length > 0) {

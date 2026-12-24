@@ -380,6 +380,18 @@ test("detectInputQuality and rewritePrompt guard garbled input without boilerpla
   assert.equal(res.meta.noOp, true);
   assert.equal(res.rewrittenPrompt, "udaycsvhbjciuvsu");
   assert.ok((res.warnings ?? []).some((w) => w.code === "UNCLEAR_INPUT"));
+
+  // Ultra-short / low-entropy / vowelless fragments must also be guarded
+  for (const junk of ["zz", "zzz", "fgh"]) {
+    assert.ok(
+      detectContradictions(junk).some((c) => c.code === "UNCLEAR_INPUT"),
+      `Expected UNCLEAR_INPUT for "${junk}"`
+    );
+    const junkRes = await rewritePrompt(config, { draft: junk, target: "auto" });
+    assert.equal(junkRes.meta.noOp, true);
+    assert.ok(!junkRes.rewrittenPrompt.includes("## Task (Codex)"));
+  }
+  assert.ok(!detectContradictions("Fix bug").some((c) => c.code === "UNCLEAR_INPUT"));
 });
 
 test("server enforces auth token, origin allowlist, rate limit, and workspace target policy", async () => {
